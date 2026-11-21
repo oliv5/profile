@@ -1,4 +1,5 @@
 #!/bin/sh
+## IPv6 setup
 #~ https://oneuptime.com/blog/post/2026-03-20-ipv6-slow-performance/view
 #~ https://oneuptime.com/blog/post/2026-03-20-ipv6-mtu-path-mtu-discovery/view
 #~ https://oneuptime.com/blog/post/2026-03-20-configure-dnsmasq-ipv6-dns-server/view
@@ -16,6 +17,14 @@
 #~ https://oneuptime.com/blog/post/2026-03-02-check-apparmor-status-loaded-profiles-ubuntu/view
 #~ https://oneuptime.com/blog/post/2026-02-08-how-to-view-contents-of-a-docker-volume/view
 #~ https://oneuptime.com/blog/post/2026-03-02-how-to-troubleshoot-network-interface-not-coming-up-on-ubuntu/view
+
+## Port scanners
+#~ https://ipv6.chappell-family.com/ipv6tcptest/
+#~ https://www.routersecurity.org/testrouter.php
+#~ https://www.ipvoid.com/port-scan/
+#~ https://ipfingerprints.com/portscan
+#~ https://www.grc.com/x/portprobe=3000 # <--- change the port
+#~ https://www.speedguide.net/portscan.php?udp=1&port=427 # <--- change the port & type TCP/UDP
 
 ############################
 # Temporary enable/disable ipv4/ipv6 until next reboot
