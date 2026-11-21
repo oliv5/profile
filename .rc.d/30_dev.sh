@@ -295,3 +295,14 @@ validate_yaml() {
 		return 1
 	fi
 }
+
+validate_json() {
+	local FILE="${1:?No yaml file specified...}"
+	if command -v ruby >/dev/null; then
+		echo "Using jq empty..."
+		jq empty "$FILE" && echo valid || echo invalid
+	else
+		echo >&2 "No way to check json syntax..."
+		return 1
+	fi
+}
