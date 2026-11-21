@@ -29,10 +29,6 @@ xrandr_size() {
     eval xrandr "$CMD"
   fi
 }
-alias xrandr_getres='xrandr_size;'
-alias xrandr_getsize='xrandr_size;'
-alias xrandr_setres='xrandr_size'
-alias xrandr_setsize='xrandr_size'
 #alias xrandr_auto='xrandr_size 0'
 alias xrandr_refresh='xrandr_size 0'
 alias xrandr_4096='xrandr_size 4096x2160'
@@ -44,6 +40,11 @@ alias xrandr_1280='xrandr_size 1280x1024'
 alias xrandr_1024='xrandr_size 1024x768'
 alias xrandr_800='xrandr_size 800x600'
 alias xrandr_640='xrandr_size 640x480'
+
+# Get size descriptor
+xrandr_get_size() {
+  xrandr -q | awk '/ connected/{print $1} /*/{print $1}' | xargs echo
+}
 
 # Enable/disable screen
 xrandr_auto() {
