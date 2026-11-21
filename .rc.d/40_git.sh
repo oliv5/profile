@@ -375,22 +375,21 @@ git_branch_ls_remote() {
 
 # Delete local untracked branch (safely)
 git_branch_delete_local() {
-  for REFS; do
-    local BRANCH="${REFS#*/}"
+  for BRANCH; do
     echo "Delete local branch '$BRANCH'"
-    git -c tag.gpgSign=false tag "$(git_name deleted.local)" "refs/head/$BRANCH" &&
-      git branch -d "$BRANCH"
+    git -c tag.gpgSign=false tag "$(git_name deleted.local)" "refs/heads/$BRANCH" &&
+      git branch -D "$BRANCH"
   done
 }
 
 # Delete remote untracked branch (safely)
 git_branch_delete_remote() {
-  for REFS; do
-    local REMOTE="${REFS%%/*}"
-    local BRANCH="${REFS#*/}"
-    echo "Delete remote branch '$REFS'"
-    git -c tag.gpgSign=false tag "$(git_name deleted.remote.${REMOTE#*/})" "remotes/$REFS" && {
-      git push "$REMOTE" ":$BRANCH" || git branch -rd "$REFS"
+  local BRANCH="${1:?No branch name specified...}"
+  shift
+  for REMOTE in ${3:-$(git_remotes)}; do
+    echo "Delete remote branch '$REMOTE/$BRANCH'"
+    git -c tag.gpgSign=false tag "$(git_name deleted.remote.${REMOTE#*/})" "remotes/$REMOTE/$BRANCH" && {
+      git push "$REMOTE" ":$BRANCH" || git branch -rd "remotes/$REMOTE/$BRANCH"
     }
   done
 }
@@ -408,8 +407,17 @@ git_branch_delete_both() {
 git_branch_rename_remote() {
   local OLD="${1:?No old branch name specified...}"
   local NEW="${2:?No new branch name specified...}"
-  local REMOTE="${3:-origin}"
-  git push "$REMOTE" "$REMOTE/$OLD":"refs/heads/$NEW" :"$OLD"
+  for REMOTE in ${3:-$(git_remotes)}; do
+    git push --atomic "$REMOTE" "$REMOTE/$OLD":"refs/heads/$NEW" :"$OLD"
+  done
+}
+
+# Rename local & remote branches
+git_branch_rename_both() {
+  local OLD="${1:?No old branch name specified...}"
+  local NEW="${2:?No new branch name specified...}"
+  git branch -M "$OLD" "$NEW"
+  git_branch_rename_remote "$@"
 }
 
 # Get merged branches
@@ -2209,7 +2217,7 @@ alias glsc='git_ls_commit'
 alias glscg='git_ls_commit | grep'
 # submodules
 alias gsmu='git submodule update --init --recursive'
-alias gsmua='git submodule update --init --recursive --remote'
+alias gsmup='git submodule update --init --recursive --remote'
 
 
 ########################################
@@ -2217,4 +2225,3 @@ alias gsmua='git submodule update --init --recursive --remote'
 # Last commands in file
 # Execute function from command line
 [ "${1#git}" != "$1" ] && "$@" || true
-
