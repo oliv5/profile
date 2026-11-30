@@ -41,6 +41,7 @@ Exec=$EXEC
 ${ICON:+Icon=$ICON}
 EOF
     $SUDO sed -i '/^$/d' "$DESKTOP"
+    echo "$DESKTOP"
 }
 
 xdg_mkshortcut_cmd() {
@@ -57,18 +58,25 @@ xdg_rmshortcut() {
 
 xdg_extract_appimage_icon() {
     local EXEC="${1:?No command defined...}"
-    "$EXEC" --appimage-extract
-    rsync -av squashfs-root/usr/share/icons/hicolor/ "$HOME/.local/share/icons/hicolor/"
-    rm -r squashfs-root
+    local DST="${2:?No destination folder defined...}"
+    local TMP="$(mktemp -d)"
+    (
+        cd "$TMP" || exit 1
+        "$EXEC" --appimage-extract
+        rsync -av --ignore-existing squashfs-root/usr/share/icons/hicolor/ "$DST"/
+        rm -r squashfs-root
+    )
 }
 
 xdg_set_appimage_icon() {
     local EXEC="${1:?No command defined...}"
-    local NAME="${2:?No desktop file name specified...}"
+    local NAME="$(basename "${2:?No desktop file name specified...}" .desktop)"
     local DESKTOP="$HOME/.local/share/applications/${NAME}.desktop"
-    local ICON="$HOME/.local/share/icons/hicolor/"
-    xdg_extract_appimage_icon "$EXEC"
-    ICON="$(find "$ICON" -iname "${NAME}.*" | sort | head -n1)"
+    local ICON_DIR="$HOME/.local/share/icons/hicolor/"
+    xdg_extract_appimage_icon "$EXEC" "$ICON_DIR"
+    local ICON="$(find "$ICON_DIR" -type f -iname "${NAME}.*" | sort | head -n1)"
+    : ${ICON:?No icon found in $ICON_DIR with name $NAME}
+    echo "Found icon $ICON, installing..."
     grep -iF "Icon" "$DESKTOP" >/dev/null || echo "Icon=" >> "$DESKTOP"
     test -r "$ICON" && sed -i "s;^Icon=.*;Icon=$ICON;" "$DESKTOP"
     sed -i '/^$/d' "$DESKTOP"
