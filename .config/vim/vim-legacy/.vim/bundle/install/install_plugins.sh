@@ -146,7 +146,8 @@ setup_youcompleteme() {
     git submodule update --init --recursive
     # Add cmake_args.append( '-DUSE_SYSTEM_ABSEIL=1' ) in GetCmakeArgs() in third_party/ycmd/build.py
     #./install.py --all
-    ./install.py --clang-completer --clangd-completer 
+    # Build with the system python3 embedded in Vim
+    /usr/bin/python3 ./install.py --clang-completer --clangd-completer
 }
 
 # Main
