@@ -4,19 +4,25 @@
 " Note: <C-g> select -> visual (definitly)
 " Note: <C-o> insert -> normal
 
+" Command-line abbreviation, expanded only as the whole : command line
+function! s:CmdAbbrev(lhs, rhs)
+	execute printf("cnoreabbrev <expr> %s getcmdtype() ==# ':' && getcmdline() ==# %s ? %s : %s",
+		\ a:lhs, string(a:lhs), string(a:rhs), string(a:lhs))
+endfunction
+
 " *******************************************************
 " } Source vimrc {
 " *******************************************************
 " Resource vimrc
 noremap  <leader>s  :source $MYVIMRC<CR>
-cnoreabbrev reload  source $MYVIMRC
+call s:CmdAbbrev('reload', 'source $MYVIMRC')
 
 
 " *******************************************************
 " } Help {
 " *******************************************************
 " Abreviation
-cnoreabbrev	h       vert help
+call s:CmdAbbrev('h', 'vert help')
 
 
 " *******************************************************
@@ -548,7 +554,7 @@ function! s:FindFiles(files, ...)
 endfunction
 
 " Abbreviations
-cnoreabbrev ff FindFiles
+call s:CmdAbbrev('ff', 'FindFiles')
 
 " User commands
 command! -nargs=+ -bar FindFiles call <SID>FindFiles(<f-args>)
@@ -567,11 +573,11 @@ function! s:Sed(pattern, replace, files, ...)
 	let path  = '"'.escape(g:FindRootDir().'/'.a:files, ' ').'"'
 	let expr1 = '"'.escape(a:pattern, '" *').'"'
 	let expr2 = '"'.escape(a:replace, '" *').'"'
-	execute '!_fsed' join(a:000) expr1 expr2 path
+	call VimrcShellUser(join(['!SNOCONFIRM=1 _fsed', join(a:000), expr1, expr2, path]))
 endfunction
 
 " User commands
-command! -nargs=+ -bar Sed  call <SID>Sed(<f-args>)
+command! -nargs=+ Sed  call <SID>Sed(<f-args>)
 
 " Sed keymapping
 FnNoremap <C-h><C-h>   :Sed<SPACE>
@@ -607,34 +613,35 @@ endif
 "set grepformat=%f:%l:%m
 
 " Abbreviations
-cnoreabbrev gg Grep
-cnoreabbrev grep Grep
+call s:CmdAbbrev('gg', 'Grep')
+call s:CmdAbbrev('grep', 'Grep')
 
 " Grep
 function! s:Grep(tool, path, expr)
 	execute 'set grepprg='.a:tool
-	let path = escape(a:path, '" *')
-	let expr = escape('"'.a:expr.'"','" *')
-	execute 'Wcmd' 'grep!' expr path
+	let path = escape(shellescape(a:path, 1), '|')
+	let expr = escape(shellescape(a:expr, 1), '|')
+	let prefix = g:wdefault ==? 'c' ? '' : g:wdefault
+	call VimrcShellUser(join([prefix . 'grep!', expr, path]))
 	"""silent! Wfirst
 endfunction
 
 " Count expression
 function! s:GrepCount(tool, path, expr)
-	let path = escape(a:path, '" *')
-	let expr = '"'.escape(a:expr,'" *').'"'
-	execute '!'.a:tool expr path '| wc -l'
+	let path = shellescape(a:path, 1)
+	let expr = shellescape(a:expr, 1)
+	call VimrcShellUser(join(['!' . a:tool, expr, path, '| wc -l']))
 endfunction
 
 " User commands
-command! -nargs=1 -bar RGrep       call <SID>Grep('ref\ $*', g:FindRootDir(), <q-args>)
-command! -nargs=1 -bar RGrepCount  call <SID>GrepCount('ref', g:FindRootDir(), <q-args>)
-command! -nargs=1 -bar IRGrep      call <SID>Grep('iref\ $*', g:FindRootDir(), <q-args>)
-command! -nargs=1 -bar IRGrepCount call <SID>GrepCount('iref', g:FindRootDir(), <q-args>)
-command! -nargs=1 -bar Grep        call <SID>Grep('grep\ -nH\ $*', expand('%'), <q-args>)
-command! -nargs=1 -bar GrepCount   call <SID>GrepCount('grep -nH', expand('%'), <q-args>)
-command! -nargs=1 -bar IGrep       call <SID>Grep('grep\ -niH\ $*', expand('%'), <q-args>)
-command! -nargs=1 -bar IGrepCount  call <SID>GrepCount('grep -niH', expand('%'), <q-args>)
+command! -nargs=1 RGrep       call <SID>Grep('ref\ $*', g:FindRootDir(), <q-args>)
+command! -nargs=1 RGrepCount  call <SID>GrepCount('ref', g:FindRootDir(), <q-args>)
+command! -nargs=1 IRGrep      call <SID>Grep('iref\ $*', g:FindRootDir(), <q-args>)
+command! -nargs=1 IRGrepCount call <SID>GrepCount('iref', g:FindRootDir(), <q-args>)
+command! -nargs=1 Grep        call <SID>Grep('grep\ -nH\ $*', expand('%'), <q-args>)
+command! -nargs=1 GrepCount   call <SID>GrepCount('grep -nH', expand('%'), <q-args>)
+command! -nargs=1 IGrep       call <SID>Grep('grep\ -niH\ $*', expand('%'), <q-args>)
+command! -nargs=1 IGrepCount  call <SID>GrepCount('grep -niH', expand('%'), <q-args>)
 
 " Key mappings
 silent! unmap gx
@@ -642,14 +649,14 @@ nnoremap <silent>g          :Wnext<CR>
 nnoremap <silent>G          :Wprev<CR>
 " Grep key mappings
 FnNoremap <C-g>             :Grep<SPACE><C-r>=expand("<cword>")<CR>
-vnoremap <C-g>              "+y:Grep<SPACE><C-r>=fnameescape("<C-r>"")<CR>
+vnoremap <C-g>              "+y:Grep<SPACE><C-r>=@"<CR>
 FnNoremap <A-g>             :GrepCount<SPACE><C-r>=expand("<cword>")<CR>
-vnoremap <A-g>              "+y:GrepCount<SPACE><C-r>=fnameescape("<C-r>"")<CR>
+vnoremap <A-g>              "+y:GrepCount<SPACE><C-r>=@"<CR>
 " RGrep key mappings
 FnNoremap <C-g><C-g>        :RGrep<SPACE><C-r>=expand("<cword>")<CR>
-vnoremap <C-g><C-g>         "+y:RGrep<SPACE><C-r>=fnameescape("<C-r>"")<CR>
+vnoremap <C-g><C-g>         "+y:RGrep<SPACE><C-r>=@"<CR>
 FnNoremap <A-g><A-g>        :RGrepCount<SPACE><C-r>=expand("<cword>")<CR>
-vnoremap <A-g><A-g>         "+y:RGrepCount<SPACE><C-r>=fnameescape("<C-r>"")<CR>
+vnoremap <A-g><A-g>         "+y:RGrepCount<SPACE><C-r>=@"<CR>
 
 " Hints to copy paste inside the key map
 "FnNoremap <C-g><C-g>        :RGrep<SPACE><C-r>=expand("<cword>")<CR>
@@ -696,7 +703,7 @@ FnNoremap <F6>   :make<CR>
 function! s:RunUserScript(script, ...)
 	let file = findfile(a:script, ".;")
 	if (filereadable(file))
-		execute "!sh -c ".fnamemodify(file,':p')
+		call VimrcShellUser('!sh ' . shellescape(fnamemodify(file, ':p'), 1))
 	endif
 endfunction
 
@@ -798,9 +805,9 @@ endif
 " Autocommands
 if exists('g:vimrc_useTabs')
 	if (&diff==0) " no in diff mode
-		" Open in tab allways, except in the preview window
+		" Open in tab allways, file buffers only, except in the preview window
 		augroup vimrc_tab
-			autocmd! BufReadPost * if !&previewwindow | tab ball | endif
+			autocmd! BufReadPost * if &buftype ==# '' && !&previewwindow | tab ball | endif
 		augroup END
 	endif
 endif
@@ -994,7 +1001,7 @@ augroup END
 " } Shell commands {
 " *******************************************************
 " User commands
-command! -nargs=1 -bar Silent execute ':silent !'.<q-args> | execute ':redraw!'
+command! -nargs=1 Silent call VimrcShellUser('silent !' . <q-args>) | redraw!
 
 " Mark key maps
 FnNoremap <C-k>      :!
@@ -1087,12 +1094,13 @@ endfunction
 
 " Execute system commands in quickfix or location window
 function! s:Wsys(prefix, ...)
-	execute a:prefix . "getexpr system('" . escape(join(a:000),"\"") . "')"
+	let out = VimrcSystemUser(join(a:000))
+	execute a:prefix . 'getexpr out'
 endfunction
 
 " Execute vim commands in quickfix or location window
 function! s:Wcmd(prefix, ...)
-	execute (a:prefix==?'c' ? "" : a:prefix) . join(a:000)
+	call VimrcShellUser((a:prefix==?'c' ? "" : a:prefix) . join(a:000))
 endfunction
 
 " User commands
@@ -1103,8 +1111,8 @@ command! -nargs=0 -bar Wfirst   execute s:Wprefix().'first'
 command! -nargs=0 -bar Wlast    execute s:Wprefix().'last'
 command! -nargs=0 -bar Wnext    execute toupper(s:Wprefix()).'next'
 command! -nargs=0 -bar Wprev    execute toupper(s:Wprefix()).'prev'
-command! -nargs=+ -bar Wsys     call s:Wsys(g:wdefault,<f-args>)
-command! -nargs=+ -bar Wcmd     call s:Wcmd(g:wdefault,<f-args>)
+command! -nargs=+ Wsys     call s:Wsys(g:wdefault,<f-args>)
+command! -nargs=+ Wcmd     call s:Wcmd(g:wdefault,<q-args>)
 
 " Generic keymapping
 noremap <silent><C-SPACE>       :Wtoggle<CR>
@@ -1145,8 +1153,8 @@ command! -nargs=0 -bar Cclose   cclose
 command! -nargs=0 -bar Ctoggle  if s:Qtype('')==?'c' | Cclose | else | Copen | endif
 command! -nargs=0 -bar Cnext    call s:Wnext('c')
 command! -nargs=0 -bar Cprev    call s:Wprev('c')
-command! -nargs=+ -bar Csys     call s:Wsys('c',<f-args>)
-command! -nargs=+ -bar Ccmd     call s:Wcmd('c',<f-args>)
+command! -nargs=+ Csys     call s:Wsys('c',<f-args>)
+command! -nargs=+ Ccmd     call s:Wcmd('c',<q-args>)
 command! -nargs=0 -bar Ccopy    call setqflist(getloclist(0))
 command! -nargs=0 -bar Cclear   call setqflist([])
 
@@ -1166,8 +1174,8 @@ command! -nargs=0 -bar Lclose   lclose
 command! -nargs=0 -bar Ltoggle  if s:Qtype('')==?'l' | Lclose | else | Lopen | endif
 command! -nargs=0 -bar Lnext    call s:Wnext('l')
 command! -nargs=0 -bar Lprev    call s:Wprev('l')
-command! -nargs=+ -bar Lsys     call s:Wsys('l',<f-args>)
-command! -nargs=+ -bar Lcmd     call s:Wcmd('l',<f-args>)
+command! -nargs=+ Lsys     call s:Wsys('l',<f-args>)
+command! -nargs=+ Lcmd     call s:Wcmd('l',<q-args>)
 command! -nargs=0 -bar Lcopy    call setloclist(0,getqflist())
 command! -nargs=0 -bar Lclear   call setloclist(0,[])
 

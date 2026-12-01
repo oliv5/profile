@@ -75,7 +75,62 @@ set noerrorbells            " No bells (!!)
 set novisualbell            " No visual bells too
 set updatetime=1000         " Swap file write / event CursorHold delay (in ms)
 set shell=/bin/bash         " Set shell
-set shellcmdflag=--rcfile\ ~/.bashrc\ -ic " Load user profile in fake interactive shell
+set shellcmdflag=-c         " Shell flag for Vim and plugin commands
+
+" Typed shell command lines (:!cmd, :r !cmd, :{range}!filter, :w !cmd):
+" run in an interactive bash with ~/.bashrc, aliases and functions included
+let g:vimrc_shcf = '-c'
+let g:vimrc_shcf_user = '--rcfile ~/.bashrc -ic'
+" Typed command wrapped as (cmd): run in a subshell
+let g:vimrc_sxq_user = '('
+let g:vimrc_shell_pat = '^\s*\%(''\a\|[^a-zA-Z!"]\)*\%(r\%[ead]\s*\|w\%[rite]\s\+\)\=!'
+
+" <CR> on the command line: prefix of a typed shell command line
+function! VimrcCmdlineCR()
+	if getcmdtype() ==# ':' && getcmdline() =~# g:vimrc_shell_pat
+		return "\<C-\>eVimrcShellCmdline()\<CR>\<CR>"
+	endif
+	return "\<CR>"
+endfunction
+
+" Typed command line with the interactive shell flag set first
+function! VimrcShellCmdline()
+	let g:vimrc_shell_line = getcmdline()
+	return 'let [&shellcmdflag, &shellxquote] = [g:vimrc_shcf_user, g:vimrc_sxq_user] | ' . g:vimrc_shell_line
+endfunction
+
+" Default shell flag back, typed line back in the history
+function! VimrcShellRestore()
+	let [&shellcmdflag, &shellxquote] = [g:vimrc_shcf, '']
+	if exists('g:vimrc_shell_line')
+		call histdel(':', -1)
+		call histadd(':', g:vimrc_shell_line)
+		unlet g:vimrc_shell_line
+	endif
+endfunction
+
+" Ex command run with the interactive shell flag
+function! VimrcShellUser(cmd)
+	let [&shellcmdflag, &shellxquote] = [g:vimrc_shcf_user, g:vimrc_sxq_user]
+	try
+		execute a:cmd
+	finally
+		let [&shellcmdflag, &shellxquote] = [g:vimrc_shcf, '']
+	endtry
+endfunction
+
+" system() in the interactive shell, without bash startup errors
+function! VimrcSystemUser(cmd)
+	let script = 'exec 2>&3 3>&-; ' . a:cmd
+	return system('bash ' . g:vimrc_shcf_user . ' ' . shellescape(script) . ' 3>&2 2>/dev/null')
+endfunction
+
+cnoremap <expr> <CR> VimrcCmdlineCR()
+augroup vimrc_shell
+	autocmd!
+	autocmd ShellCmdPost,ShellFilterPost * call VimrcShellRestore()
+	autocmd CmdlineEnter * call VimrcShellRestore()
+augroup END
 set timeoutlen=750          " keymappings timeout
 "set ttimeoutlen=100         " key codes timeout (see :set <left>?, keep it small unless on slow systems)
 
