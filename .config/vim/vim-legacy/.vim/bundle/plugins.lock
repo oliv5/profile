@@ -1,0 +1,39 @@
+# Plugin list read by .vim/update.sh
+# Columns: dir (relative to bundle/), git URL, track, base
+#   track: "-" = upstream default branch, or a pinned commit
+#   base: upstream commit the local copy is built on, "-" for a git checkout
+pathogen https://github.com/tpope/vim-pathogen - ac4dd9494fa9008754e49dff85bff1b5746c89b4
+plugins/any-jump.vim https://github.com/pechorin/any-jump.vim - f95674d9a4251ac02f452d5f1861e4422f4652c7
+plugins/BufLine https://github.com/vim-scripts/BufLine - d40992530f843d46c0faa366e714d69f82d22e03
+plugins/buftabs https://github.com/vim-scripts/buftabs - 7176384120b58038797f698dfe622dde70be173b
+plugins/cctree https://github.com/hari-rangarajan/CCTree - 9e23a750b541020eda846bdc3283148d715b64d0
+plugins/CCVext.vim https://github.com/vim-scripts/CCVext.vim - fee11636f714e5a988e9b6cfb2ba55493ddb1b28
+plugins/clang_complete https://github.com/xavierd/clang_complete - 75946deff49f2bd70a8d1180c8e60a88aa056e47
+plugins/coc.nvim https://github.com/neoclide/coc.nvim f0ce9ae23d6ce9d0cbabe73bdb738e45accc6f08 f0ce9ae23d6ce9d0cbabe73bdb738e45accc6f08
+plugins/ctrlp.vim https://github.com/ctrlpvim/ctrlp.vim - 0065942ef13ce28293e2b26cb622d035da050b44
+plugins/highlight.vim https://github.com/tamlok/vim-highlight - 8625e70f2824a70014af1e532593409d1b5c992e
+plugins/minibufexpl.vim https://github.com/fholgado/minibufexpl.vim - ad72976ca3df4585d49aa296799f14f3b34cf953
+plugins/MultipleSearch https://github.com/vim-scripts/MultipleSearch - aada883338fbc80016af68450c2178fbe32d29c7
+plugins/nerdtree https://github.com/preservim/nerdtree - 690d061b591525890f1471c6675bcb5bdc8cdff9
+plugins/OmniCppComplete https://github.com/vim-scripts/OmniCppComplete - 2fac015957895dffa6b298e3c028ac30560d015b
+plugins/scratch.vim https://github.com/mtth/scratch.vim - adf826b1ac067cdb4168cb6066431cff3a2d37a3
+plugins/SrcExpl https://github.com/wenlongche/SrcExpl - 741cd67c667b7418d15286090281a642b222da78
+plugins/tagbar https://github.com/preservim/tagbar - 07cb8247487208124978daff8e13624667635457
+plugins/taglist.vim https://github.com/yegappan/taglist - a48f3b1dcab9996bd65933d2a9ab32b2e12ffd96
+plugins/trinity https://github.com/wenlongche/Trinity - 0ec954db6dc6481fd6ae62b483ff6450fc7a2713
+plugins/ultisnips https://github.com/SirVer/ultisnips - -
+plugins/vim-autotag https://github.com/craigemery/vim-autotag - 501fca6b79cb1ec4453f548b0d4fff3e9717812e
+plugins/vim-commentary https://github.com/tpope/vim-commentary - 64a654ef4a20db1727938338310209b6a63f60c9
+plugins/vim-dirdiff https://github.com/will133/vim-dirdiff - 84bc8999fde4b3c2d8b228b560278ab30c7ea4c9
+plugins/vim-easytags https://github.com/xolox/vim-easytags - 72a8753b5d0a951e547c51b13633f680a95b5483
+plugins/vim-gutentags https://github.com/ludovicchabant/vim-gutentags - aa47c5e29c37c52176c44e61c780032dfacef3dd
+plugins/vim-ide https://github.com/WolfgangMehner/vim-plugins - 0332bec8fd3b316a071d296088d7d5cf78bc91b6
+plugins/vim-misc https://github.com/xolox/vim-misc - 3e6b8fb6f03f13434543ce1f5d24f6a5d3f34f0b
+plugins/vim-plugin-AnsiEsc https://github.com/powerman/vim-plugin-AnsiEsc - 690f820d20b6e3a79ba20499874eb7333aa4ca5c
+plugins/vim-snippets https://github.com/honza/vim-snippets - ededcf7581962ee616cadab360d5966f3307f11a
+plugins/vim-uncrustify https://github.com/cofyc/vim-uncrustify - 81506708fd9e5f7bdf895cad4091d98ff3b693f5
+plugins/vim-visual-multi https://github.com/mg979/vim-visual-multi - a6975e7c1ee157615bbc80fc25e4392f71c344d4
+plugins/xmledit https://github.com/sukima/xmledit - 6db863497f956ece4b0795fe19cb16d6c57f6543
+plugins/yaifa.vim https://github.com/Raimondi/yaifa - 0f155bee3c84f12ecd715a63601e8446ae4199f8
+plugins/YankRing.vim https://github.com/vim-scripts/YankRing.vim - 28854abef8fa4ebd3cb219aefcf22566997d8f65
+plugins/YouCompleteMe https://github.com/ycm-core/YouCompleteMe b6e8c64d96b02d60b3751d6a51af7dc958054f8f -
