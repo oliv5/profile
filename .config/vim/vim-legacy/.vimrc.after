@@ -1211,8 +1211,12 @@ let s:p_delay = 200 " Refresh delay after the last cursor move, in ms
 let s:p_timer = -1
 
 " Open preview window
+" Preview split under the current file window only
 function! s:PreviewOpenWnd()
-	silent! execute "bot pedit!"
+	if &buftype !=# ''
+		wincmd p
+	endif
+	silent! execute "belowright pedit!"
 	wincmd P
 	if &previewwindow
 		set nu
