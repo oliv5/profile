@@ -1207,6 +1207,8 @@ set previewheight=12          " Preview window height
 let s:p_lastw = ""
 let s:p_highlight = 0
 let s:p_center = 0
+let s:p_delay = 200 " Refresh delay after the last cursor move, in ms
+let s:p_timer = -1
 
 " Open preview window
 function! s:PreviewOpenWnd()
@@ -1220,8 +1222,7 @@ function! s:PreviewOpenWnd()
 	endif
 	augroup PreviewWnd
 		au!
-		au! CursorHold * nested call s:PreviewShowTag()
-		"au! CursorHold * nested windo if &previewwindow|call s:PreviewShowTag()|endif
+		au CursorMoved * call s:PreviewSchedule()
 	augroup END
 endfunction
 
@@ -1230,6 +1231,7 @@ function! s:PreviewCloseWnd()
 	augroup PreviewWnd
 		au!
 	augroup END
+	call timer_stop(s:p_timer)
 	pclose
 endfunction
 
@@ -1241,6 +1243,19 @@ function! s:PreviewToggleWnd()
 		call s:PreviewCloseWnd()
 	else
 		call s:PreviewOpenWnd()
+	endif
+endfunction
+
+" Restart the refresh timer
+function! s:PreviewSchedule()
+	call timer_stop(s:p_timer)
+	let s:p_timer = timer_start(s:p_delay, function('s:PreviewTimer'))
+endfunction
+
+" Timer callback: refresh in normal mode only
+function! s:PreviewTimer(timer)
+	if mode() ==# 'n'
+		call s:PreviewShowTag()
 	endif
 endfunction
 
