@@ -530,10 +530,6 @@ cmap <F3>           <CR>
 cmap <S-F3>         <CR>
 cmap <C-F3>         <ESC>:nohl<CR>
 
-" Alternative search
-nnoremap f          n
-nnoremap F          N
-
 " F4 for select & search (* and #)
 FnNoremap <F4>      *
 FnNoremap <S-F4>    #
