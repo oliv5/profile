@@ -933,16 +933,16 @@ if !exists('g:loaded_any_jump')
 	let g:any_jump_disable_default_keybindings = 1
 
 	" Normal mode: Jump to definition under cursor
-	nnoremap <C-n> :AnyJump<CR>
+	nnoremap <C-r> :AnyJump<CR>
 
 	" Visual mode: jump to selected text in visual mode
-	xnoremap <C-n> :AnyJumpVisual<CR>
+	xnoremap <C-r> :AnyJumpVisual<CR>
 
 	" Normal mode: open previous opened file (after jump)
-	nnoremap <C-A-n> :AnyJumpBack<CR>
+	nnoremap <C-A-r> :AnyJumpBack<CR>
 
 	" Normal mode: open last closed search window again
-	nnoremap <C-S-n> :AnyJumpLastResults<CR>
+	nnoremap <C-S-r> :AnyJumpLastResults<CR>
 
 	" *****
 	" Show line numbers in search results
