@@ -1,20 +1,20 @@
 <p align="center">
   <a href="https://www.vim.org/scripts/script.php?script_id=5779">
-    <img alt="Logo" src="https://alfs.chigua.cn/dianyou/data/platform/default/20220525/coc.png" height="240" />
+    <img alt="Logo" src="https://github.com/neoclide/coc.nvim/assets/251450/9c2bc011-35f0-4ef5-93ba-bc3f17e65bb7" height="240" />
   </a>
-  <p align="center">Make your Vim/Neovim as smart as VSCode</p>
+  <p align="center">Make your Vim/Neovim as smart as VS Code</p>
   <p align="center">
     <a href="LICENSE.md"><img alt="Software License" src="https://img.shields.io/badge/license-Anti%20996-brightgreen.svg?style=flat-square"></a>
     <a href="https://github.com/neoclide/coc.nvim/actions"><img alt="Actions" src="https://img.shields.io/github/actions/workflow/status/neoclide/coc.nvim/ci.yml?style=flat-square&branch=master"></a>
       <a href="https://codecov.io/gh/neoclide/coc.nvim"><img alt="Codecov Coverage Status" src="https://img.shields.io/codecov/c/github/neoclide/coc.nvim.svg?style=flat-square"></a>
     <a href="doc/coc.txt"><img alt="Doc" src="https://img.shields.io/badge/doc-%3Ah%20coc.txt-brightgreen.svg?style=flat-square"></a>
-    <a href="https://gitter.im/neoclide/coc.nvim"><img alt="Gitter" src="https://img.shields.io/gitter/room/neoclide/coc.nvim.svg?style=flat-square"></a>
+    <a href="https://matrix.to/#/#coc.nvim:matrix.org"><img alt="Matrix" src="https://img.shields.io/matrix/coc.nvim%3Amatrix.org?style=flat-square"></a>
   </p>
 </p>
 
 ---
 
-<img alt="Gif" src="https://alfs.chigua.cn/dianyou/data/platform/default/20220801/2022-08-01%2002-14-03.2022-08-01%2002_15_16.gif" width="60%" />
+<img alt="Custom coc popup menu with snippet support" src="https://github.com/neoclide/coc.nvim/assets/251450/05f60ab8-dcb1-40f7-9e4a-3c03f5db5398" width="60%" />
 
 _Custom popup menu with snippet support_
 
@@ -29,7 +29,7 @@ _Custom popup menu with snippet support_
 
 Make sure use Vim >= 8.1.1719 or Neovim >= 0.4.0.
 
-Install [nodejs](https://nodejs.org/en/download/) >= 14.14:
+Install [nodejs](https://nodejs.org/en/download/) >= 16.18.0:
 
 ```bash
 curl -sL install-node.vercel.app/lts | bash
@@ -38,11 +38,11 @@ curl -sL install-node.vercel.app/lts | bash
 For [vim-plug](https://github.com/junegunn/vim-plug) users:
 
 ```vim
-" Use release branch (recommend)
+" Use release branch (recommended)
 Plug 'neoclide/coc.nvim', {'branch': 'release'}
 
-" Or build from source code by using yarn: https://yarnpkg.com
-Plug 'neoclide/coc.nvim', {'branch': 'master', 'do': 'yarn install --frozen-lockfile'}
+" Or build from source code by using npm
+Plug 'neoclide/coc.nvim', {'branch': 'master', 'do': 'npm ci'}
 ```
 
 in your `.vimrc` or `init.vim`, then restart Vim and run `:PlugInstall`.
@@ -51,15 +51,14 @@ Checkout [Install
 coc.nvim](https://github.com/neoclide/coc.nvim/wiki/Install-coc.nvim) for
 more info.
 
-You **have to** install coc extension or configure language servers for
+You **have to** install coc extensions or configure language servers for
 LSP support.
 
-Install extensions like:
+Install extensions like this:
 
     :CocInstall coc-json coc-tsserver
 
-Or configure language server in `coc-settings.json` opened by
-`:CocConfig`, like:
+Or you can configure a language server in your `coc-settings.json`(open it using `:CocConfig`) like this:
 
 ```json
 {
@@ -90,10 +89,11 @@ Configuration is required to make coc.nvim easier to work with, since it
 doesn't change your key-mappings or Vim options. This is done as much as
 possible to avoid conflict with your other plugins.
 
-**❗️Important**: Some Vim plugins could change key mappings. Please use
+**❗️Important**: Some Vim plugins can change your key mappings. Please use
 command like`:verbose imap <tab>` to make sure that your keymap has taken effect.
 
 ```vim
+" https://raw.githubusercontent.com/neoclide/coc.nvim/master/doc/coc-example-config.vim
 
 " May need for Vim (not Neovim) since coc.nvim calculates byte offset by count
 " utf-8 byte sequence
@@ -262,6 +262,8 @@ nnoremap <silent><nowait> <space>p  :<C-u>CocListResume<CR>
 NOTE: This only works in Neovim 0.7.0dev+.
 
 ```lua
+-- https://raw.githubusercontent.com/neoclide/coc.nvim/master/doc/coc-example-config.lua
+
 -- Some servers have issues with backup files, see #649
 vim.opt.backup = false
 vim.opt.writebackup = false
@@ -367,10 +369,8 @@ keyset("n", "<leader>a", "<Plug>(coc-codeaction-selected)", opts)
 
 -- Remap keys for apply code actions at the cursor position.
 keyset("n", "<leader>ac", "<Plug>(coc-codeaction-cursor)", opts)
--- Remap keys for apply code actions affect whole buffer.
+-- Remap keys for apply source code actions for current file.
 keyset("n", "<leader>as", "<Plug>(coc-codeaction-source)", opts)
--- Remap keys for applying codeActions to the current buffer
-keyset("n", "<leader>ac", "<Plug>(coc-codeaction)", opts)
 -- Apply the most preferred quickfix action on the current line.
 keyset("n", "<leader>qf", "<Plug>(coc-fix-current)", opts)
 
@@ -471,8 +471,8 @@ Try these steps if you experience problems with coc.nvim:
 
 - Have a question? Start a discussion on [GitHub Discussions](https://github.com/neoclide/coc.nvim/discussions).
 - File a bug in [GitHub Issues](https://github.com/neoclide/coc.nvim/issues).
-- Chat with us on [Gitter](https://gitter.im/neoclide/coc.nvim).
-- 中文用户请到 [中文 gitter](https://gitter.im/neoclide/coc-cn) 讨论
+- Chat with us on [Matrix](https://matrix.to/#/#coc.nvim:matrix.org).
+- 中文用户请到 [中文 Matrix](https://matrix.to/#/#neoclide_coc-cn:gitter.im) 讨论
 
 ## Backers
 

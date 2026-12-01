@@ -78,6 +78,11 @@ command! -nargs=+ IMapFix  	 call <SID>IMapFix(<f-args>)
 " } Stash pop vim parameters {
 " *******************************************************
 
+" Stacks, newest first
+let s:stashCursor = get(s:, 'stashCursor', [])
+let s:stashReg = get(s:, 'stashReg', [])
+let s:stashMark = get(s:, 'stashMark', [])
+
 " @params
 function! PosStash(...)
 	let s:stashCursor = [getpos(".")] + s:stashCursor
@@ -85,33 +90,45 @@ endf
 
 " @params
 function! PosPop(...)
+	if !(!empty(s:stashCursor))
+		echoerr 'PosPop: empty stash'
+		return
+	endif
 	call setpos('.', s:stashCursor[0])
 	let s:stashCursor = s:stashCursor[1:]
 endf
 
 " @params [regname]
 function! RegStash(...)
-	let l:regname = a:0 > 1 ? a:1 : v:register
+	let l:regname = a:0 >= 1 ? a:1 : v:register
 	let s:stashReg = [getreg(l:regname), getregtype(l:regname)] + s:stashReg
 endf
 
 " @params [regname]
 function! RegPop(...)
-	let l:regname = a:0 > 1 ? a:1 : v:register
+	let l:regname = a:0 >= 1 ? a:1 : v:register
+	if !(len(s:stashReg) >= 2)
+		echoerr 'RegPop: empty stash'
+		return
+	endif
 	call setreg(l:regname, s:stashReg[0], s:stashReg[1])
 	let s:stashReg = s:stashReg[2:]
 endf
 
 " @params [markname]
 function! MarkStash(...)
-	let l:markname = a:0 > 1 ? a:1 : 'm'
-	let s:stashMark = getpos("'" . l:markname) + s:stashMark
+	let l:markname = a:0 >= 1 ? a:1 : 'm'
+	let s:stashMark = [getpos("'" . l:markname)] + s:stashMark
 endf
 
 " @params [markname]
 function! MarkPop(...)
-	let l:markname = a:0 > 1 ? a:1 : 'm'
-	call setpos("'" . l:markname, s:stashMark)
+	let l:markname = a:0 >= 1 ? a:1 : 'm'
+	if !(!empty(s:stashMark))
+		echoerr 'MarkPop: empty stash'
+		return
+	endif
+	call setpos("'" . l:markname, s:stashMark[0])
 	let s:stashMark = s:stashMark[1:]
 endf
 

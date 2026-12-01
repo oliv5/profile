@@ -1,3 +1,49 @@
+# 2024-05-14
+
+- Added `suggest.reTriggerAfterIndent` to control re-trigger or not after indent changes
+
+# 2024-05-07
+
+- Allow `CocInstall` to install extension from Github in development mode
+
+# 2024-04-12
+
+- Change scope of codeLens configuration to `language-overridable`
+
+# 2024-03-26
+
+- Added new `--workspace-folder` argument for diagnostics lists
+- Added new `--buffer` argument for diagnostics lists
+
+# 2024-02-28
+
+- Increase `g:coc_highlight_maximum_count` default to 200
+- Break change: semanticTokens highlight groups changed:
+  - `CocSem + type` to `CocSemType + type`
+  - `CocSem + modifier + type` to `CocSemTypeMod + type + modifier`
+
+# 2024-03-06
+
+- add `outline.autoHide` configuration to automatically hide the outline window when an item is clicked
+
+# 2024-02-27
+
+- Add `g:coc_disable_mappings_check` to disable key-mappings checking
+- Add `suggest.chineseSegments` configuration to control whether to divide Chinese sentences into segments or not
+
+# 2023-09-02
+
+- Support `g:coc_list_preview_filetype`.
+
+# 2023-08-31
+
+- Minimal node version changed from 14.14.0 to 16.18.0.
+- Inlay hint support requires neovim >= 0.10.0.
+- Removed configurations:
+  - `inlayHint.subSeparator`
+  - `inlayHint.typeSeparator`
+  - `inlayHint.parameterSeparator`
+
 # 2023-01-30
 
 - Always show `cancellable` progress as notification without check

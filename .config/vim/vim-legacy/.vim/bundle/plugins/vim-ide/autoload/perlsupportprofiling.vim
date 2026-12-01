@@ -5,12 +5,12 @@
 "   Description:  Plugin perl-support: Profiler support
 " 
 "   VIM Version:  7.0+
-"        Author:  Dr. Fritz Mehner (fgm), mehner.fritz@fh-swf.de
-"  Organization:  FH Südwestfalen, Iserlohn
+"        Author:  Fritz Mehner <mehner.fritz@web.de>
 "       Version:  1.0
 "       Created:  22.02.2009
-"      Revision:  ---
-"       License:  Copyright (c) 2009-2014, Dr. Fritz Mehner
+"      Revision:  27.09.2017
+"       License:  Copyright (c) 2009-2016, Fritz Mehner
+"                 Copyright (c) 2017-2019, Wolfgang Mehner
 "===============================================================================
 "
 " Exit quickly when:
@@ -20,7 +20,7 @@
 if exists("g:loaded_perlsupportprofiling") || &compatible
   finish
 endif
-let g:loaded_perlsupportregex = "v1.0"
+let g:loaded_perlsupportprofiling = "v1.0"
 "
 let s:MSWIN = has("win16") || has("win32")   || has("win64")    || has("win95")
 let s:UNIX	= has("unix")  || has("macunix") || has("win32unix")

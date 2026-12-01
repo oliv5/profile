@@ -104,6 +104,7 @@ function! coc#dialog#create_cursor_float(winid, bufnr, lines, config) abort
   let alignTop = dimension['row'] < 0
   let winid = res[0]
   let bufnr = res[1]
+  call coc#compat#execute(winid, 'setl nonumber')
   redraw
   if has('nvim')
     call coc#float#nvim_scrollbar(winid)
@@ -169,6 +170,8 @@ function! coc#dialog#_create_prompt_nvim(title, default, opts) abort
     call feedkeys('A', 'int')
   elseif mode ==# 'i'
     call feedkeys("\<end>", 'int')
+  else
+    call feedkeys("\<esc>A", 'int')
   endif
   let placeHolder = get(a:opts, 'placeHolder', '')
   if empty(a:default) && !empty(placeHolder) && has('nvim-0.5.0')

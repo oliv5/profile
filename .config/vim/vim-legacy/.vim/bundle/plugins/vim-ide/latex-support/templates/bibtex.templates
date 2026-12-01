@@ -74,7 +74,16 @@
 §
 § =============================================================
 
-== BibTeX.article == below, noindent ==
+== BibTeX.bibliographystyle == insert ==
+|PickList( 'style', 'bibliography_style_list' )|
+\bibliographystyle{|PICK|<CURSOR>}
+== BibTeX.bibliography == insert ==
+\bibliography{<CURSOR><SPLIT>}
+== ENDTEMPLATE ==
+
+== SEP: BibTeX.sep1 ==
+
+== BibTeX.article == below, noindent, map:bar, sc:a ==
 @article{<CURSOR>,
   author        = {},
   title         = {},
@@ -86,7 +95,7 @@
   month         = {},
   note          = {},
 }
-== BibTeX.book == below, noindent ==
+== BibTeX.book == below, noindent, map:bbo, sc:b ==
 @book{<CURSOR>,
   author        = {},
   editor        = {},
@@ -101,7 +110,7 @@
   month         = {},
   note          = {},
 }
-== BibTeX.booklet == below, noindent ==
+== BibTeX.booklet == below, noindent, map:bbl, sc:b ==
 @booklet{<CURSOR>,
   title         = {},
   author        = {},
@@ -111,7 +120,7 @@
   year          = ,
   note          = {},
 }
-== BibTeX.inbook == below, noindent ==
+== BibTeX.inbook == below, noindent, map:bib, sc:i ==
 @inbook{<CURSOR>,
   author        = {},
   editor        = {},
@@ -129,7 +138,7 @@
   month         = {},
   note          = {},
 }
-== BibTeX.incollection == below, noindent ==
+== BibTeX.incollection == below, noindent, map:bic, sc:i ==
 @incollection{<CURSOR>,
   author        = {},
   title         = {},
@@ -148,7 +157,7 @@
   month         = {},
   note          = {},
 }
-== BibTeX.inproceedings == below, noindent ==
+== BibTeX.inproceedings == below, noindent, map:bip, sc:i ==
 @inproceedings{<CURSOR>,
   author        = {},
   title         = {},
@@ -165,7 +174,7 @@
   publisher     = {},
   note          = {},
 }
-== BibTeX.manual == below, noindent ==
+== BibTeX.manual == below, noindent, map:bma, sc:m ==
 @manual{<CURSOR>,
   title         = {},
   author        = {},
@@ -176,7 +185,7 @@
   year          = ,
   note          = {},
 }
-== BibTeX.mastersthesis == below, noindent ==
+== BibTeX.mastersthesis == below, noindent, map:bmt, sc:m ==
 @mastersthesis{<CURSOR>,
   author        = {},
   title         = {},
@@ -187,7 +196,7 @@
   month         = {},
   note          = {},
 }
-== BibTeX.misc == below, noindent ==
+== BibTeX.misc == below, noindent, map:bmi, sc:m ==
 @misc{<CURSOR>,
   author        = {},
   title         = {},
@@ -196,7 +205,7 @@
   year          = ,
   note          = {},
 }
-== BibTeX.phdthesis == below, noindent ==
+== BibTeX.phdthesis == below, noindent, map:bpt, sc:p ==
 @phdthesis{<CURSOR>,
   author        = {},
   title         = {},
@@ -207,7 +216,7 @@
   month         = {},
   note          = {},
 }
-== BibTeX.proceedings == below, noindent ==
+== BibTeX.proceedings == below, noindent, map:bpr, sc:p ==
 @proceedings{<CURSOR>,
   title         = {},
   year          = ,
@@ -221,7 +230,7 @@
   month         = {},
   organization  = {},
 }
-== BibTeX.techreport == below, noindent ==
+== BibTeX.techreport == below, noindent, map:bte, sc:t ==
 @techreport{<CURSOR>,
   author        = {},
   title         = {},
@@ -233,7 +242,7 @@
   month         = {},
   note          = {},
 }
-== BibTeX.unpublished == below, noindent ==
+== BibTeX.unpublished == below, noindent, map:bun, sc:u ==
 @unpublished{<CURSOR>,
   author        = {},
   title         = {},

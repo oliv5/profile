@@ -1,9 +1,11 @@
-*perlsupport.txt*                Perl Support                  April 05 2014
+*perlsupport.txt*                Perl Support                      Jun 15 2019
+
 Perl Support                                      *perl-support* *perlsupport*
 
-                            Plug-in version 5.3.1
+                             Plug-in version 5.5alpha
                         for Vim version 7.0 and above
-                       Fritz Mehner  <mehner@fh-swf.de>
+                   Wolfgang Mehner <wolfgang-mehner@web.de>
+                      Fritz Mehner <mehner.fritz@web.de>
 
 Perl Support implements a Perl-IDE for Vim/gVim. It is written to considerably
 speed up writing code in a consistent style.  This is done by inserting
@@ -96,6 +98,7 @@ profiler can be done with a keystroke.
  5.3.1    Template definition             |perlsupport-templates-definition|
  5.3.2    The jump tags                   |perlsupport-templates-jumptags|
  5.3.3    Command Ctrl-j                  |perlsupport-Ctrl-j|
+ 5.4     File Skeletons                   |perlsupport-file-skeleton|
  6       Perl::Tags                       |perlsupport-perltags|
  7.      Perl Dictionary                  |perlsupport-dictionary|
  8.      Optional Dependencies            |perlsupport-dependencies|
@@ -445,24 +448,23 @@ Nearly all menu items will insert code snippets or comments. All of these are
 contained within template files and can be changed by the user to meet their
 requirements (see|perlsupport-templates|on how to use the template system).
 
-The menu item 'edit local templates' opens the main template file in the users
-home directory. This is usually the file
-'~/.vim/perl-support/templates/Templates'.  There may be dependent files
-loaded from the main file.  Now change whatever file you want, save it, and
-click on the menu item 'reread templates' to read in the file(s) and to
-rebuild the internal representation of the templates.
+The menu items 'edit ... templates' open various template files. The stock
+templates are usually located in the "local" template file: >
+  ~/.vim/perl-support/templates/Templates
+The template files named "custom" and "personal" can be used for
+customization, which avoids editing the stock templates.
+There may be dependent files loaded from the main files. Change whatever file
+you want, save it, and click on the menu item 'reread templates' to read in
+the file(s) and to rebuild the internal representation of the templates.
 
 Template browser
 ----------------
-Under a GUI a file requester will be put up. Without GUI the filename will be
-read from the command line. You can change this behavior by setting a global
-variable in your ~/.vimrc :
+When editing a template file, it is selected via |:Explore|. You can change
+this behavior by setting a global variable in your ~/.vimrc (see
+|g:Templates_TemplateBrowser|):
 >
- let g:Perl_GuiTemplateBrowser = 'explorer'
+  let g:Templates_TemplateBrowser = 'browse'
 <
-The default value is 'gui'. 'explorer' will start the file explorer
-(see help|:Explore|). To use the command line assign 'commandline'.
-
 Template Style
 --------------
 The template system supports different template styles. If there are more than
@@ -858,8 +860,8 @@ For convenience consider to use maps like
 >
   noremap  <silent> <F5>    :copen<CR>
   noremap  <silent> <F6>    :cclose<CR>
-  noremap  <silent> <F7>    :cp<CR>
-  noremap  <silent> <F8>    :cn<CR>
+  noremap  <silent> <F7>    :cprevious<CR>
+  noremap  <silent> <F8>    :cnext<CR>
 <
 in your .vimrc file to jump to the error locations (F7,F8) and to open and
 close the error window (F5,F6). This makes navigation a lot easier (see also
@@ -904,10 +906,10 @@ the buffer with the new name.
 
 1.9.5  DEBUG                                           *perlsupport-run-debug*
 ------------
-Start a debugger from the menu item Run->debug, with hotkey \rd or F9. One of
-three debuggers can be started. The preference can be set with the variable
-g:Perl_Debugger (possible values: 'perl', 'ptkdb', 'ddd' ). The default is
-'perl').
+Start a debugger from the menu item Run->debug, with the map \rd or the
+command `:PerlDebug`. One of three debuggers can be started. The preference
+can be set with the variable `g:Perl_Debugger`. The possible values are:
+"perl" (default), "ptkdb", "ddd"
 
 (1) perl
 The script will be run as 'perl -d my-script.pl my-arguments' in an xterm.
@@ -931,8 +933,9 @@ the debugger.
 
 Debugging without GUI
 ---------------------
-The hotkey \rd or F9 can be used to start the debugger inside the vim window.
-The script will be run with 'perl -d my-script.pl my-arguments'.
+The map \rd or command `:PerlDebug` can be used to start the debugger inside
+the vim window. The script will be run with:
+'perl -d my-script.pl my-arguments'.
 
 1.9.6  READ PERLDOC                                  *perlsupport-perldoc*
 -------------------
@@ -1336,7 +1339,7 @@ value.  Possible values are 'vim', 'buffer' and 'xterm'.
 Vim (non-GUI) : The output destination can be toggled between (1) and (2)
                 using the hotkey \ro .
 
-The xterm defaults can be set in .vimrc by the variable g:Perl_XtermDefaults .
+The xterm defaults can be set in .vimrc by the variable g:Xterm_Options .
 The default is "-fa courier -fs 12 -geometry 80x24" :
   font name     : -fa courier
   font size     : -fs 12
@@ -1365,13 +1368,30 @@ To switch the make tool box off add the following line to the file .vimrc
 The hotkeys for the make tool are defined in the file ~/.vim/ftplugin/perl.vim .
 
 ------------------------------------------------------------------------------
-1.11  Menu 'help'                                           *perlsupport-help*
+1.11  Menu 'Help'                                           *perlsupport-help*
 ------------------------------------------------------------------------------
 
-The root menu item 'help' (hotkey \hp ) shows this plug-in help in a help
-window.  The help tags must have been generated with
+This submenu offers convenient access to various documentations.
+
+The entry 'read perldoc' (hotkey "\h") looks up documentation for the word
+under the cursor. If there is no word under the cursor you will be asked for
+the name of a module or function.
+
+The entry 'English' (hotkey "\he") opens an online dictionary for the word
+under the cursor.
+
+The menu item 'help (Perl-Support)' (hotkey "\hp") shows this plug-in's help
+in a help window. The help tags must have been generated with
 >
   :helptags ~/.vim/doc
+<
+------------------------------------------------------------------------------
+
+The browser for opening the online documentation, or the English dictionary,
+can be configured by setting a global variable in your ~/.vimrc (see
+|g:Templates_InternetBrowserExec| and |g:Templates_InternetBrowserFlags|):
+>
+  let g:Templates_InternetBrowserExec = 'firefox'
 <
 ==============================================================================
 2.  USAGE WITHOUT GUI  (Vim)                            *perlsupport-mappings*
@@ -1438,8 +1458,12 @@ Legend:  (i) insert mode, (n) normal mode, (v) visual mode
      \nv        view code snippet                  (inv)
      \nw        write code snippet                 (inv)
 
+     \ntg       edit global template file          (in )
      \ntl       edit local template file           (in )
+     \ntc       edit custom template file          (in )
+     \ntp       edit personal template file        (in )
      \ntr       reread template file               (in )
+     \ntw       template setup wizard              (in )
      \nts       choose template style              (in )
      \ntj       jump tags                          (in )
      \nxs       regex code snippet documentation   (in )
@@ -1484,7 +1508,7 @@ Legend:  (i) insert mode, (n) normal mode, (v) visual mode
      \vid       IDs                                (in )
      \vio       IO                                 (in )
      \vr        regexp                             (in )
-     \vs        POSIX signals                      (in )
+     \vps       POSIX signals                      (in )
 
   -- POD -----------------------------------------------
 
@@ -1572,8 +1596,11 @@ The following mappings work also for filetype 'pod':
   \nw        write code snippet                (inv)
   \ne        edit code snippet                 (in )
 
-  \ntl       edit local template file          (in )
   \ntg       edit global template file         (in )
+  \ntl       edit local template file          (in )
+  \ntc       edit custom template file         (in )
+  \ntw       template setup wizard             (in )
+  \ntp       edit personal template file       (in )
   \ntr       reread template file              (in )
 
   -- POD -----------------------------------------------
@@ -1638,7 +1665,8 @@ CAVEAT: This setting is global and influences all filetypes.
 3.  FUNCTION KEYS                                  *perlsupport-function-keys*
 ==============================================================================
 
-The following function keys are defined in normal, visual and insert mode:
+Additional function keys can be defined in the |ftplugin|. The examples in
+'perl-support/rc/perl.vim' set the following maps:
 
    Shift-F1   read perldoc  (for the word under the cursor)
          F9   start a debugger
@@ -1646,7 +1674,7 @@ The following function keys are defined in normal, visual and insert mode:
     Ctrl-F9   run script
    Shift-F9   set command line arguments (buffer related)
 
-These function keys are defined in the file type plug-in ~/.vim/ftplugin/perl.vim .
+Copy them to your filetype plug-in '~/.vim/ftplugin/perl.vim'.
 
 Note for xterm users (Vim without GUI): The function key combinations
 Shift-Fx, Alt-Fx and Ctrl-Fx do not work. F9 is also not working to prevent
@@ -1660,7 +1688,7 @@ unintentional use.  Use mappings instead (|perlsupport-mappings|).
 4.1  FILES                                          *perlsupport-custom-files*
 ------------------------------------------------------------------------------
 
-README.perlsupport                The starting point.
+perl-support/README.md            The starting point.
 
 autoload/perlsupportgui.vim       Menu definitions.
 autoload/perlsupportregex.vim     Regex analyser code.
@@ -1730,24 +1758,26 @@ global variable                default value               tag (see below)
 ------------------------------------------------------------------------------
 g:Perl_GlobalTemplateFile      root_dir.'perl-support/templates/Templates'
 g:Perl_LocalTemplateFile       $HOME.'/.vim/perl-support/templates/Templates'
-g:Perl_Ctrl_j                  'on'
+g:Perl_CustomTemplateFile      $HOME.'/.vim/templates/perl.templates'
+g:Perl_Ctrl_j                  'yes'
+g:Perl_Ctrl_d                  'yes'
 
 g:Perl_CodeSnippets            root_dir.'perl-support/codesnippets/'
 g:Perl_LoadMenus               'yes'
 g:Perl_Dictionary_File         ''
-g:Perl_MenuHeader              'yes'
 g:Perl_GuiSnippetBrowser       'gui'
-g:Perl_GuiTemplateBrowser      'gui'
 g:Perl_InsertFileHeader        'yes'
 g:Perl_CreateMenusDelayed      'yes'
 g:Perl_PerlTags                'off'
 g:Perl_PerltidyBackup          'off'
+g:Perl_Executable              "perl" or "C:/Perl/bin/perl.exe"
 g:Perl_DirectRun               'no'
 
 g:Perl_PerlModuleList          root_dir.'perl-support/modules/perl-modules.list'
 g:Perl_PerlModuleListGenerator root_dir.'perl-support/scripts/pmdesc3.pl'
 g:Perl_OutputGvim              "vim"
-g:Perl_XtermDefaults           "-fa courier -fs 12 -geometry 80x24"
+g:Xterm_Executable             "xterm"
+g:Xterm_Options                "-fa courier -fs 12 -geometry 80x24"
 g:Perl_Debugger                "perl"
 g:Perl_TimestampFormat         '%Y%m%d.%H%M%S'
 g:Perl_LineEndCommColDefault   49
@@ -1775,20 +1805,23 @@ The variable root_dir will automatically be set to one of the following values:
  1. group: Sets the template directory and the names of the template files (see below).
            g:Perl_GlobalTemplateFile      : sets the global template file  (see|perlsupport-templates|)
            g:Perl_LocalTemplateFile       : sets the local template file  (see|perlsupport-templates|)
-           g:Perl_Ctrl_j                  : hotkey Ctrl-j  'on'/'off' (see|perlsupport-Ctrl-j|)
+           g:Perl_CustomTemplateFile      : sets the custom template file  (see|perlsupport-templates|)
+           g:Perl_Ctrl_j                  : hotkey Ctrl-j  'yes'/'no' (see |perlsupport-Ctrl-j|)
+           g:Perl_Ctrl_d                  : hotkey Ctrl-d  'yes'/'no' (see |perlsupport-templates-jumptags|)
 
  2. group: g:Perl_CodeSnippets       : The name of the (non-standard) code snippet directory (see below).
            g:Perl_LoadMenus          : Load menus and mappings ("yes", "no") at startup.
            g:Perl_Dictionary_File    : Path and filename of the Perl word list used for
                                        dictionary completion (see below).
-           g:Perl_MenuHeader         : Switch submenu titles on/off.
            g:Perl_GuiSnippetBrowser  : code snippet browser: 'gui', 'commandline'
-           g:Perl_GuiTemplateBrowser : code template browser: 'gui', 'explorer', 'commandline'
            g:Perl_InsertFileHeader   : insert file description comment in a new file ('yes', 'no')
            g:Perl_CreateMenusDelayed : Delaying the initialization until the first file is opened.
            g:Perl_PerlTags           : switch use of Perl::Tags on/off ( 'on', 'off' )
            g:Perl_Perltidy           : use perltidy as standard beautifier
            g:Perl_PerltidyBackup     : write a backup file before running perltidy
+           g:Perl_Executable         : the Perl executable
+           g:Perl_Perl               : the Perl executable (included for backwards
+                                       compatibility only)
            g:Perl_DirectRun          : run script via shebang
 
  3. group: g:Perl_PerlModuleList          : The name of the Perl module list (text file,
@@ -1798,8 +1831,11 @@ The variable root_dir will automatically be set to one of the following values:
            g:Perl_OutputGvim              : when script is running output goes to the vim
                                             command line ("vim"), to a buffer ("buffer")
                                             or to an xterm ("xterm").
-           g:Perl_XtermDefaults           : the xterm defaults
-           g:Perl_Debugger                : the debugger called by F9 (perl, ptkdb, ddd).
+           g:Xterm_Executable             : the xterm executable
+           g:Xterm_Options                : the xterm options
+           g:Perl_XtermDefaults           : the xterm options (included for backwards
+                                            compatibility only)
+           g:Perl_Debugger                : the debugger called by :PerlDebug (perl, ptkdb, ddd).
            g:Perl_TimestampFormat         : trailing time stamp for a file
            g:Perl_LineEndCommColDefault   : default starting column for line end comments
            g:Perl_PodcheckerWarnings      : podchecker warnings on/off
@@ -1975,31 +2011,29 @@ the following line in '~/.vimrc':
 
 As *** USER *** :
 
-This plug-in will try to create your private template directory:
+Use the template setup wizard:
+  Perl -> Snippets -> template setup wizard
+to create a personalization file and/or a custom template file.
 
-  ~/.vim/perl-support/templates
-
-containing a minimal personal main template file 'Templates'.  You should set
-some macros in this file with your personal information in order to obtain
-personalized comments,  e.g. something like this:
+The personalization file will be read by all plug-ins supporting this feature,
+and should contain only information relevant for all template libraries. You
+can set some macros in this file with your personal information in order to
+obtain personalized comments, e.g. something like this:
 >
  SetMacro( 'AUTHOR',      'Dr. Fritz Mehner' )
  SetMacro( 'AUTHORREF',   'fgm' )
- SetMacro( 'EMAIL',       'mehner.fritz@fh-swf.de' )
- SetMacro( 'ORGANIZATION','FH Südwestfalen, Iserlohn' )
+ SetMacro( 'EMAIL',       'mehner.fritz@web.de' )
  SetMacro( 'COPYRIGHT',   'Copyright (c) |YEAR|, |AUTHOR|' )
 <
-You can also have local templates which override the global ones. To see a
-messages in this case set a global variable in '~/.vimrc' (Windows: '~\_vimrc'):
+Use the custom template file for Perl templates which override the global
+templates or to add new ones.
 
-	let g:Templates_MapInUseWarn = 0
+The old system (before version 5.4), using a "local" template file, >
+  ~/.vim/perl-support/templates
+is still supported for backwards compatibility.
 
-The default is '1'.
->
-Create your private snippet directory:
-
+Create your private snippet directory: >
   mkdir --parents  ~/.vim/perl-support/codesnippets
-
 You may want to copy the snippets comming with this plug-in (in
 $VIM/vimfiles/perl-support/codesnippets) into the new directory or to set a
 link to the global directory.
@@ -2029,7 +2063,7 @@ The use of Perl 6 (or another interpreter) can be enabled in two way.
 The interpreter which runs ascript from inside Vim can be set globally
 in ~/.vimrc by 
 >
- let g:Perl_Perl	= '/usr/bin/perl6'
+ let g:Perl_Executable	= '/usr/bin/perl6'
 <
 Drawback for the moment: syntax checking does not work.
 
@@ -2051,10 +2085,6 @@ all Perl5-scripts via their first line, e.g.
 5.  TEMPLATE FILES AND TAGS                            *perlsupport-templates*
 ==============================================================================
 
-------------------------------------------------------------------------------
-5.1  TEMPLATE FILES                              *perlsupport-templates-files*
-------------------------------------------------------------------------------
-
 Nearly all menu items insert code snippets or comments. All of these are
 contained within template files and can be changed by the user to meet their
 requirements. The menu shortcuts (e.g. 'c' for the Comments menu) and the
@@ -2068,22 +2098,45 @@ The master template file is '$HOME/.vim/perl-support/templates/Templates' for
 a user installation and  '$VIM/vimfiles/perl-support/templates/Templates' for
 a system-wide installation (see |perlsupport-system-wide|).
 
-The master template file starts with a macro section followed by templates for
-single menu items or better by including other template files grouping the
+The master template file can be edited itself to adapt the templates/menus to
+the users need.  Alternatively, a custom template file can be added (see
+g:Perl_CustomTemplateFile), which eliminates the need to edit stock templates.
+The personalization (name, email, ..., date and time format) can be done in a
+special personalization template file. It will be read by all plug-ins which
+support this feature, so it should only contain basic information not
+pertaining to a specific programming language. It can be set up using a
+wizard, which is run by the map \ntw or the menu entry:
+  Perl -> Snippets -> template setup wizard
+
+Further template files can be added using the call: >
+  call mmtemplates#config#Add ( 'perl', '<PATH>/some.templates', 'example', 'nte' )
+The first parameter adds the file to your Perl templates, the second is the
+path. The remaining two optional parameters specify the symbolic name for
+these templates and the map to edit them. The map is '\nte' in this example,
+if the standard mapleader is set.
+
+------------------------------------------------------------------------------
+5.1  TEMPLATE FILES                              *perlsupport-templates-files*
+------------------------------------------------------------------------------
+
+The master template file starts with various settings followed by templates
+for single menu items or better by including other template files grouping the
 templates according to the menu structure of this plug-in. The master file
-usually looks like this (my settings as an example):
+usually looks like this:
 
 Example:
 >
  § ==========================================================
- §  User Macros
+ §  Settings
  § ==========================================================
 
- SetMacro( 'AUTHOR',      'Dr. Fritz Mehner' )
- SetMacro( 'AUTHORREF',   'fgm' )
- SetMacro( 'EMAIL',       'mehner.fritz@fh-swf.de' )
- SetMacro( 'ORGANIZATION','FH Südwestfalen, Iserlohn' )
- SetMacro( 'COPYRIGHT',   'Copyright (c) |YEAR|, |AUTHOR|' )
+ SetMacro( 'AUTHOR',       'YOUR NAME' )
+ SetMacro( 'AUTHORREF',    '' )
+ SetMacro( 'EMAIL',        '' )
+ SetMacro( 'ORGANIZATION', '' )
+ SetMacro( 'COMPANY',      '' )
+ SetMacro( 'COPYRIGHT',    'Copyright (c) |YEAR|, |AUTHOR|' )
+ SetMacro( 'LICENSE',      'GNU General Public License' )
 
  SetStyle( 'default' )
 
@@ -2109,19 +2162,21 @@ Example:
 <
 Lines starting with a section sign (§) are comments. The section starting with
 >
-  SetMacro( 'AUTHOR',      'Dr. Fritz Mehner' )
+  SetMacro( 'AUTHOR',       'YOUR NAME' )
 <
-assigns values to predefined tags (macros).  Arbitrary user-defined macros are
+assigns values to predefined tags (macros). Arbitrary user-defined macros are
 possible. The macro name must follows the rules for a C language identifier:
 first character letter  or underscore; case matters; digits are allowed
 beginning with the second character.
+Some of the macros assigned here are placeholders, they will be overwritten by
+template files read later on, which contain the user's configuration.
 
 The statement
 >
   IncludeFile( 'comments.templates' )
 <
 includes the templates from the file 'comments.templates' (in the same
-directory). An absolute path would also be possible.  The statement
+directory). An absolute path would also be possible. The statement
 >
   MenuShortcut( 'Comments',      'c' )
 <
@@ -2150,13 +2205,13 @@ personalize templates.
  <CURSOR>           The cursor position after insertion of a template.
  <+text+>,<-text->  See |perlsupport-templates-jumptags|.
  {+text+},{-text-}
+ [+text+],[-text-]
 
  <SPLIT>            The split point when inserting in visual mode
                     (see|perlsupport-templates|)
 
 A dependent template file can start with its own command section. There is no
 need to have all user defined macros in the master file.
-
 
 ------------------------------------------------------------------------------
 5.2.1   USER DEFINED FORMATS FOR DATE AND TIME    *perlsupport-templates-date*
@@ -2204,6 +2259,10 @@ There are four jump tag types which can be used as jump targets in templates:
  <-text->   Same as the two above. Will be removed if the template is used
  {-text-}   in visual mode.
 
+ [+text+]   The "optional" tag. Serves as a jump tag, but can be deleted using
+            Ctrl-d.
+ [-text-]   Same as above, removed in visual mode.
+
 The text inside the brackets is userdefined and can be empty. The text can be
 composed from letters (uppercase and lowercase), digits, and underscores.
 After the insertion of an template these jump targets will be highlighted.
@@ -2226,6 +2285,38 @@ you jump to the target <-IF PART-> and deletes it.  When the block is written
 a Ctrl-j leads you to the else-part.  The target <+ELSE_PART+> disappears and
 you can type on.
 
+------------------------------------------------------------------------------
+5.4  FILE SKELETONS                                *perlsupport-file-skeleton*
+------------------------------------------------------------------------------
+                                                     *g:Perl_InsertFileHeader*
+If g:Perl_InsertFileHeader is set to "yes", a file skeleton is automatically
+inserted into new Perl scripts. The list of templates used to create this
+skeleton is specified in the template library. For this purpose a property is
+used, which can for example be set in the customization file
+(see |perlsupport-templates|).
+
+                         *Perl::FileSkeleton::Script* *Perl::FileSkeleton::Test*
+                         *Perl::FileSkeleton::Module* *Perl::FileSkeleton::POD*
+The file skeletons are controlled via these properties, which can be set in
+one of the template files. There are different skeletons for scripts (*.pl),
+modules (*.pm), test (*.t), and POD (*.pod):
+>
+  SetProperty ( 'Perl::FileSkeleton::Script', 'Comments.file description pl' )
+  SetProperty ( 'Perl::FileSkeleton::Module', 'Comments.file description pm' )
+  SetProperty ( 'Perl::FileSkeleton::Test',   'Comments.file description t' )
+  SetProperty ( 'Perl::FileSkeleton::POD',    '' )
+<
+This inserts only a comment boxes to document the files. To disable the
+insertion completely, set the property to an empty string: >
+  SetProperty ( 'Perl::FileSkeleton::Script', '' )
+In general, this property is a semicolon-separated list of templates to be
+inserted: >
+  SetProperty ( 'Perl::FileSkeleton::Script', 'Comments.shebang;Comments.file description pl; ;Skeleton.script-use' )
+This will insert a shebang, a file description, and the default use commands
+from the template "Skeleton.script-use". If a space appears as an entry in the
+list, an empty line is inserted: >
+  '...; ;...'
+<
 ==============================================================================
 6.  Perl::Tags                                          *perlsupport-perltags*
 ==============================================================================
@@ -2343,7 +2434,7 @@ was compiled for your platform. Install it and all is done.
 
 COMPILE YOUR OWN VERSION (LINUX/UNIX).
 --------------------------------------
-(1) Download the sources from http://vim.sourceforge.net/ and extract the
+(1) Download the sources from https://www.vim.org/ and extract the
 sources from the archive (for patches see|perlsupport-compile-vim-patches|).
 
 (2) Inspect the current version again. The section 'Compilation' shows how
@@ -2484,6 +2575,10 @@ for the system
   - Script set executable (file access permission under LINUX/UNIX) ?
   - Script syntax correct ?
   - Necessary modules installed ?
+  - Under Windows, make sure the options 'shell', 'shellcmdflag',
+    'shellquote', and 'shellxquote' are set correctly. If "cmd.exe" is used as
+    the 'shell', 'shellxquote' must be set to a double quote:
+      :set shellxquote=\"
 
 * Some hotkeys (e.g. x-F9) do not work.
   - The hotkeys might be in use by your graphical desktop environment.
@@ -2505,7 +2600,7 @@ for the system
 15.  RELEASE NOTES / CHANGELOG                     *perlsupport-release-notes*
 ==============================================================================
 
-See files 'README.perlsupport' and 'ChangeLog'.
+See files 'README.md' and 'ChangeLog'.
 
 ==============================================================================
 16.  CREDITS                                             *perlsupport-credits*
@@ -2527,4 +2622,4 @@ The code snippet files pod-template-application.pl and pod-template-module.pl
   are taken from Damian Conway's book "Perl Best Practices".
 
 ==============================================================================
-vim:tw=78:noet:ts=2:ft=help:norl:
+vim:tw=78:expandtab:ts=2:ft=help:norl:

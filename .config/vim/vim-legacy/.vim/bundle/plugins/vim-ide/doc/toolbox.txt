@@ -1,11 +1,10 @@
-*toolbox.txt*                   MM Toolbox Support                 Jan 04 2014
+*toolbox.txt*                   MM Toolbox Support                 Sep 30 2017
 
 MM Toolbox Support                                                  *toolbox*
 
-                            Plug-in version 1.0.1
+                             Plug-in version 1.3
                         for Vim version 7.0 and above
                  Wolfgang Mehner <wolfgang-mehner at web.de>
-                  Fritz Mehner  <mehner.fritz at fh-swf.de>
 
      --- The Maps & Menus Toolbox Support ---
 
@@ -21,8 +20,8 @@ exist in parallel. This makes it easy to integrate a toolbox into your
 plug-in.
 
 Here is a list of high profile plug-ins which use the toolbox support:
-- C-Support (www.vim.org/scripts/script.php?script_id=213)
-- Perl-Support (www.vim.org/scripts/script.php?script_id=556)
+- C-Support (https://www.vim.org/scripts/script.php?script_id=213)
+- Perl-Support (https://www.vim.org/scripts/script.php?script_id=556)
 
 ==============================================================================
 0.  TABLE OF CONTENTS                               *toolbox-support-contents*
@@ -379,6 +378,28 @@ A.  CHANGE LOG                                    *toolbox-support-change-log*
 ==============================================================================
 
 ------------------------------------------------------------------------------
+  RELEASE NOTES FOR VERSION 1.3
+------------------------------------------------------------------------------
+
+- Change path handling to be more flexible with regards to file locations.
+- Minor changes.
+
+------------------------------------------------------------------------------
+  RELEASE NOTES FOR VERSION 1.2
+------------------------------------------------------------------------------
+
+- Added sub-menu "load additional tools" to load tools during a session.
+- Minor changes.
+
+------------------------------------------------------------------------------
+  RELEASE NOTES FOR VERSION 1.1
+------------------------------------------------------------------------------
+
+- Change: In case several version of autoload/mmtoolbox/tools.vim are
+  available on 'runtimepath', pick out the newest one to load.
+- Minor changes.
+
+------------------------------------------------------------------------------
   RELEASE NOTES FOR VERSION 1.0.1
 ------------------------------------------------------------------------------
 
@@ -399,4 +420,4 @@ A.  CHANGE LOG                                    *toolbox-support-change-log*
 - Initial upload.
 
 ==============================================================================
-vim:tw=78:noet:ts=2:ft=help:norl:expandtab:
+vim:tw=78:expandtab:ts=2:ft=help:norl:

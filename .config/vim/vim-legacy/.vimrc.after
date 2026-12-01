@@ -24,7 +24,7 @@ cnoreabbrev	h       vert help
 " *******************************************************
 " Key mapping
 FnNoremap <C-F12>   :mksession! ~/.vimdata/vimsession<CR>
-FnNoremap <F12>     :source! ~/.vimdata/vimsession<CR>
+FnNoremap <F12>     :source ~/.vimdata/vimsession<CR>
 
 
 " *******************************************************
@@ -34,14 +34,21 @@ FnNoremap <F12>     :source! ~/.vimdata/vimsession<CR>
 let g:tex_conceal = ""
 
 " git commit first line limited to 72 chars
-autocmd Filetype gitcommit setlocal spell textwidth=72
+augroup vimrc_gitcommit
+	autocmd!
+	autocmd Filetype gitcommit setlocal spell textwidth=72
+augroup END
 
 
 " *******************************************************
 " } Scrolling {
 " *******************************************************
 " Save current view settings on a per-window, per-buffer basis.
+" Normal file buffers only: plugin windows (tagbar, nerdtree...) keep their own view
 function! AutoSaveWinView()
+    if &buftype !=# ''
+        return
+    endif
     if !exists("w:SavedBufView")
         let w:SavedBufView = {}
     endif
@@ -50,6 +57,9 @@ endfunction
 
 " Restore current view settings.
 function! AutoRestoreWinView()
+    if &buftype !=# ''
+        return
+    endif
     let buf = bufnr("%")
     if exists("w:SavedBufView") && has_key(w:SavedBufView, buf)
         let v = winsaveview()
@@ -62,10 +72,11 @@ function! AutoRestoreWinView()
 endfunction
 
 " When switching buffers, preserve window view.
-if v:version >= 700
+augroup vimrc_winview
+    autocmd!
     autocmd BufLeave * call AutoSaveWinView()
     autocmd BufEnter * call AutoRestoreWinView()
-endif
+augroup END
 
 " Scrollbind (synchronous scrolling)
 set scrollopt=ver,jump
@@ -124,7 +135,7 @@ function! g:FindRootDir()
 		endif
 	endfor
 	" No match
-	return '%:p:h'
+	return expand('%:p:h')
 	"return getcwd()
 endfunction
 
@@ -162,12 +173,12 @@ endif
 " } Hexadecimal display {
 " *******************************************************
 function! s:HexaToggle()
-	if !exists('g:vimrc_hexa')
+	if !exists('b:vimrc_hexa')
 		exec ":%!xxd"
-		let g:vimrc_hexa=1
+		let b:vimrc_hexa=1
 	else
 		exec ":%!xxd -r"
-		unlet g:vimrc_hexa
+		unlet b:vimrc_hexa
 	endif
 endfunction
 
@@ -243,7 +254,7 @@ map <leader>=   :AlignStatement<CR>
 " } Diff {
 " *******************************************************
 " Options
-set diffopt=vertical,filler,context:4
+set diffopt+=vertical,filler,context:4
 
 " Color scheme change
 "silent! highlight DiffAdd cterm=bold ctermfg=10 ctermbg=17 gui=bold guifg=10 guibg=17
@@ -269,11 +280,11 @@ noremap <localleader>dd     :diffthis<BAR>vsp<CR>
 noremap <localleader>ds     :diffsplit<SPACE>
 noremap <localleader>dc     :diffoff!<CR>
 noremap <localleader>du     :diffupdate<CR>
-noremap <localleader>do     :difforig<CR>
+noremap <localleader>do     :DiffOrig<CR>
 FnNoremap <silent><F8>      [c
 FnNoremap <silent><S-F8>    ]c
-nnoremap <silent>h          [c<CR>
-nnoremap <silent>H          ]c<CR>
+nnoremap <silent>h          [c
+nnoremap <silent>H          ]c
 
 
 " *******************************************************
@@ -310,10 +321,11 @@ if has("folding")
 endif
 
 " Key mapping
-FnNoremap <F7>       zo  " Open
-FnNoremap <S-F7>     zc  " Close
-FnNoremap <C-F7>     zO  " Open all
-FnNoremap <M-F7>     zC  " Close all
+" Open, close, open all, close all
+FnNoremap <F7>       zo
+FnNoremap <S-F7>     zc
+FnNoremap <C-F7>     zO
+FnNoremap <M-F7>     zC
 
 
 " *******************************************************
@@ -367,7 +379,10 @@ if !exists('g:loaded_airline') && !exists('g:vimrc_nostatusline')
 	set laststatus=2                " Always show status line
 
 	" Update the warning flag
-	autocmd cursorhold,bufwritepost * unlet! b:statusline_tab_warning
+	augroup vimrc_statusline_warning
+		autocmd!
+		autocmd cursorhold,bufwritepost * unlet! b:statusline_tab_warning
+	augroup END
 
 	" Key mapping
 	noremap <silent><localleader>s  :call <SID>Statusline('local')<CR>
@@ -407,24 +422,16 @@ endfunction
 function! s:Tabfix() abort
 	if &expandtab==0
 		set expandtab
-		if exists(':retab')
-			normal! :retab
-		else
-			call s:Tab2Space()
-		endif
+		retab!
 	else
 		set noexpandtab
-		if exists(':retab')
-			normal! :retab
-		else
-			call s:Space2Tab()
-		endif
+		retab!
 	endif
 	update
 	if exists(':YAIFAMagic')
-		normal! :YAIFAMagic
+		YAIFAMagic
 	elseif exists(':Yaifa')
-		normal! :Yaifa
+		Yaifa
 	endif
 endfunction
 
@@ -507,7 +514,8 @@ FnNoremap <C-f>     /
 "FnNoremap <C-f>     :/<C-r><C-w>
 "vnoremap <C-f>      "+y:/<C-r>"
 vnoremap <C-f>      "+y:/<C-r>=substitute(escape(@", '/\.*$^~['), '\_s\+', '\\_s\\+', 'g')<CR>
-cnoremap <C-f>      <NOP> |" Disable command line window (use q: q/ q? instead)
+" Disable command line window (use q: q/ q? instead)
+cnoremap <C-f>      <Nop>
 
 " F3 for search (n and N)
 FnNoremap <F3>      n
@@ -574,8 +582,9 @@ vnoremap <C-h><C-h>    "+y:Sed <C-r>=fnameescape("<C-r>"")<CR>
 
 " Replace functions
 function! g:Replace_cmd(pattern)
-	let pattern = escape(a:pattern, '/\.*$^~[&')
-	return '.,$s/' . substitute(pattern, '\_s\+', '\\_s\\+', 'g') . '/' . pattern . "/cg|silent! 1,''-&&|norm! ``"
+	let pattern = escape(a:pattern, '/\.*$^~[')
+	let replace = escape(a:pattern, '/\&~')
+	return '.,$s/' . substitute(pattern, '\_s\+', '\\_s\\+', 'g') . '/' . replace . "/cg|silent! 1,''-&&|norm! ``"
 endfunction
 
 " Replace keymapping
@@ -664,14 +673,17 @@ function! QfRemoveAnsiColor()
 	let qflist = getqflist()
 	for i in qflist
 		"let i.text = iconv(i.text, "cp936", "utf-8")
-		let i.text = substitute(i.text, "\e[\d+;\d+m", "", "g")
+		let i.text = substitute(i.text, '\e\[[0-9;]*[mK]', '', 'g')
 	endfor
 	call setqflist(qflist)
 endfunction
 
 " Autocommands
 if has('quickfix')
-	autocmd! QuickfixCmdPost make call QfRemoveAnsiColor()
+	augroup vimrc_qf_ansi
+		autocmd!
+		autocmd QuickfixCmdPost make call QfRemoveAnsiColor()
+	augroup END
 endif
 
 " Key mappings
@@ -722,9 +734,9 @@ function! GotoJump()
     let pattern = '\v\c^\+'
     if j =~ pattern
       let j = substitute(j, pattern, '', 'g')
-      execute "normal " . j . "\<c-i>"
+      execute "normal! " . j . "\<c-i>"
     else
-      execute "normal " . j . "\<c-o>"
+      execute "normal! " . j . "\<c-o>"
     endif
   endif
 endfunction
@@ -781,8 +793,8 @@ if exists('g:vimrc_useTabs')
 	FnNoremap <C-Tab>    :tabn<CR>
 	FnNoremap <C-S-Tab>  :tabp<CR>
 else
-	FnNoremap <C-PgUp>   :tabn<CR>
-	FnNoremap <C-PgDown> :tabp<CR>
+	FnNoremap <C-PageUp>   :tabp<CR>
+	FnNoremap <C-PageDown> :tabn<CR>
 endif
 
 " Autocommands
@@ -858,13 +870,6 @@ function! s:ToggleWndMax()
 		do maxCurrWin WinEnter
 	endif
 endfunction
-
-" Save cursor position in window when switching buffers
-" https://stackoverflow.com/questions/4251533/vim-keep-window-position-when-switching-buffers
-if v:version >= 700
-  au BufLeave * let b:winview = winsaveview()
-  au BufEnter * if(exists('b:winview')) | call winrestview(b:winview) | endif
-endif
 
 " Key maps
 nnoremap <localleader>X     :call <SID>ToggleWndMax()<CR>

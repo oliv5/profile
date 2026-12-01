@@ -1,21 +1,37 @@
 § =============================================================
-§  User Macros
+§  Interface Version
+§
+§  enable advanced features
 § =============================================================
 
-SetMacro( 'AUTHOR',       'Dr. Fritz Mehner' )
-SetMacro( 'AUTHORREF',    'fgm' )
-SetMacro( 'EMAIL',        'mehner.fritz@fh-swf.de' )
-SetMacro( 'ORGANIZATION', 'FH Südwestfalen, Iserlohn, Germany' )
+InterfaceVersion ( '1.0' )
+
+§ ==========================================================
+§  Settings
+§ =============================================================
+
+SetMacro( 'AUTHOR',       'YOUR NAME' )
+SetMacro( 'AUTHORREF',    '' )
+SetMacro( 'EMAIL',        '' )
+SetMacro( 'ORGANIZATION', '' )
+SetMacro( 'COMPANY',      '' )
 SetMacro( 'COPYRIGHT',    'Copyright (c) |YEAR|, |AUTHOR|' )
+SetMacro( 'LICENSE',      'GNU General Public License' )
 
 SetFormat( 'DATE', '%x' )
-SetFormat( 'TIME', '%H:%M' )
+SetFormat( 'TIME', '%X' )
 SetFormat( 'YEAR', '%Y' )
+
+SetStyle( 'default' )
 
 § unit used in Beamer commands, such as \includegraphics[<width>]{<file>}
 SetMacro( 'BEAMER_UNIT', 'cm' )
 
 SetPath( 'graphics_path', './' )
+
+§ templates automatically included into new files
+§ set the property to an empty string to disable the insertion
+SetProperty ( 'Latex::FileSkeleton::Script', 'Comments.file prolog' )
 
 § =============================================================
 §  File Includes
@@ -30,28 +46,55 @@ MenuShortcut( 'BibTeX',   'b' )
 MenuShortcut( 'Wizard',   'w' )
 MenuShortcut( 'Help',     'h' )
 
+IncludeFile( 'resources.templates' )
+
+§ load for LaTeX and BibTex
+== USE FILETYPES: default, bibtex ==
 IncludeFile( 'comments.templates' )
 IncludeFile( 'text.templates' )
+== ENDFILETYPES ==
+
 IncludeFile( 'math.templates' )
 IncludeFile( 'document.templates' )
 IncludeFile( 'beamer.templates' )
+
+§ load for BibTex only
+== USE FILETYPES: bibtex ==
 IncludeFile( 'bibtex.templates' )
+== ENDFILETYPES ==
+
 IncludeFile( 'wizard.templates' )
 
 § =============================================================
-§  Help
+§  Can be inserted when creating a new document.
+§  See configuration variable 'g:Latex_InsertFileProlog'
+§  and template property 'Latex::FileSkeleton::Script'.
+§
+§  - option 'nomenu': this will not create a menu entry
 § =============================================================
 
-§ browser for help templates (UNIX)
-SetMacro( 'HELP_BROWSER', 'firefox' )
+== Skeleton.packages == nomenu, below ==
+\documentclass[a4paper,10pt,DIV11]{scrartcl}
+== Skeleton.document == nomenu, below ==
+\begin{document}
 
-§ browser for help templates (Windows)
-§SetMacro( 'HELP_BROWSER', '"C:\Program Files\Mozilla Firefox\firefox.exe"' )
+\end{document}
+== ENDTEMPLATE ==
 
-SetMacro( 'HelpPathEnglish',   'http://en.wiktionary.org/wiki/' )
+§ =============================================================
+§  Help
+§
+§  help English:
+§  - pick up the word under the cursor
+§  - delete non-word characters before calling the help
+§  - the word is always included in the URL in lowercase,
+§    which seems to work better
+§ =============================================================
 
-== HELP: Help.english == map:he, sc:e ==
+SetMacro( 'HelpPathEnglish', 'http://en.wiktionary.org/wiki/' )
+
+== HELP: Help.English == map:he, sc:e ==
 |Word( '' )|
 |Substitute( '\W', '', 'g' )|
-|System( '|HELP_BROWSER| |HelpPathEnglish||PICK:l|' )|
+|Browser( '|HelpPathEnglish||PICK:l|' )|
 == ENDTEMPLATE ==

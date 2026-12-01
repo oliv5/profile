@@ -107,10 +107,7 @@ REQUIREMENTS						*coc-requirements*
 
 Neovim >= 0.4.0 or Vim >= 8.1.1719.
 
-NodeJS https://nodejs.org/ >= 14.14.0.
-
-Yarn https://yarnpkg.com/ required to build coc.nvim from typescript source
-code.
+NodeJS https://nodejs.org/ >= 16.18.0.
 
 ==============================================================================
 INSTALLATION						*coc-installation*
@@ -142,8 +139,8 @@ To use Vim's native |packages| on Linux or MaxOS, use script like: >
   curl --fail -L https://github.com/neoclide/coc.nvim/archive/release.tar.gz|tar xzfv -
   nvim -c 'helptags ~/.local/share/nvim/site/pack/coc/start|q'
 
-when using source code of coc.nvim, you'll have to install
-https://yarnpkg.com/ and run `yarn install` in project root of coc.nvim.
+when using source code of coc.nvim, you'll have to run `npm install` in project
+root of coc.nvim.
 
 ==============================================================================
 EXTENSIONS						*coc-extensions*
@@ -165,7 +162,7 @@ See |coc-api-extension| for the guide to create coc.nvim extension.
 Install extensions from git (not recommended):~
 
   • Download the source code.
-  • In project root, install dependencies and compile the code by `yarn install`
+  • In project root, install dependencies and compile the code by `npm install`
     (needed by most coc extensions).
   • Add the project root to vim's runtimepath by `set runtimepath^=/path/to/project`
 
@@ -367,7 +364,7 @@ echoed).
 LSP FEATURES 						*coc-lsp*
 
 Most features of LSP 3.17 are supported, checkout the specification at
-https://microsoft.github.io/language-server-protocol/specifications/specification-3-17/
+https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/
 
 Features not supported:
 
@@ -837,8 +834,8 @@ Use |coc-config-signature| to change default signature help behavior.
 ------------------------------------------------------------------------------
 INLAY HINT 						*coc-inlayHint*
 
-Inlay hint is enabled for all filetypes by default. Inlay hint uses virtual
-text which requires neovim >= 0.5.0 or vim >= 9.0.0067.
+Inlay hint is enabled for all filetypes by default.  Inlay hint uses virtual
+text which requires neovim >= 0.10.0 or vim >= 9.0.0067.
 
 Note: you may need configure extension or languageserver to make inlay hint
 works.
@@ -1071,6 +1068,8 @@ A snippet session would be deactivated under the following conditions:
   • Content changed in a snippet outside placeholder (except for deletion of
   plain text).
 
+Use |CocAction('snippetCancel')| for cancel snippet session manually.
+
 To load and expand custom snippets, install `coc-snippets` extension is
 recommended.
 
@@ -1169,8 +1168,8 @@ Cursors session could be started by following ways:
 
   • Use command `:CocCommand document.renameCurrentWord` to rename variable
     under cursor.
-  • Use |<Plug>(coc-refactor)| to open refactor buffer.
-  • Use |:CocSearch| to open searched locations.
+  • Use |<Plug>(coc-refactor)| to open |coc-refactor-buffer|.
+  • Use |:CocSearch| to open searched locations with |coc-refactor-buffer|.
   • Use cursors related key-mappings to add text range, including
   |<Plug>(coc-cursors-operator)|, |<Plug>(coc-cursors-word)|,
   |<Plug>(coc-cursors-position)| and |<Plug>(coc-cursors-range)|
@@ -1185,6 +1184,18 @@ Default key-mappings when cursors activated:
 Use |coc-config-cursors| to change cursors related key-mappings.
 Use highlight group |CocCursorRange| to change default range highlight.
 Use |b:coc_cursors_activated| to check if cursors session is activated.
+
+							*coc-refactor-buffer*
+
+Refactor buffer is a specific buffer with |coc-cursors| enabled, normally
+opened by |CocAction('refactor')| and |:CocSearch|. When the refactor buffer
+saved, related buffers and files would be changed at once, workspace edits
+would be applied, which could be undo and redo, see |coc-workspace-edits|.
+
+Check out |coc-config-refactor| for related configuration.
+
+Use <CR> to open buffer at current position in split window.
+Use <Tab> to invoke tab open or remove action with current code chunk.
 
 --------------------------------------------------------------------------------
 SYMBOLS OUTLINE						*coc-outline*
@@ -1652,6 +1663,12 @@ g:coc_disable_startup_warning 				*g:coc_disable_startup_warning*
 
 	Default: 0
 
+g:coc_disable_mappings_check 				*g:coc_disable_mappings_check*
+
+	Disable completion key-mappings check for `<tab>`, `<cr>`, `<c-y>`, `<s-tab>`.
+
+	Default: 0
+
 g:coc_disable_uncaught_error 				*g:coc_disable_uncaught_error*
 
 	Disable uncaught error messages from node process of coc.nvim.
@@ -1679,6 +1696,10 @@ g:coc_start_at_startup					*g:coc_start_at_startup*
 	set it to 0.
 
 	Default: 1
+
+g:coc_list_preview_filetype 				*g:coc_list_preview_filetype*
+
+	Enable set filetype for buffer in the preview window of |CocList|.
 
 g:coc_global_extensions					*g:coc_global_extensions*
 
@@ -1856,7 +1877,7 @@ g:coc_highlight_maximum_count 				*g:coc_highlight_maximum_count*
 	When highlight items exceed maximum count, highlight items will be
 	grouped and added by using |timer_start| for better user experience.
 
-	Default `100`
+	Default `200`
 
 g:coc_default_semantic_highlight_groups 		*g:coc_default_semantic_highlight_groups*
 
@@ -1945,6 +1966,11 @@ g:coc_status						*g:coc_status*
 	Status string contributed by coc.nvim and extensions, used for status
 	line.
 
+	You may need to escape `%` for your status line plugin.
+	VimL: `substitute(g:coc_status, '%', '%%', 'g')`
+	Lua: `string.gsub(vim.g.coc_status, "%%", "%%%%")`
+	
+
 g:coc_last_float_win					*g:coc_last_float_win*
 
 	Window id of latest created float/popup window.
@@ -1977,7 +2003,8 @@ b:coc_current_function					*b:coc_current_function*
 	Function string that current cursor in.
 
 	Enable |coc-preferences-currentFunctionSymbolAutoUpdate| to update the
-	value on CursorHold.
+	value on CursorMove and use |coc-preferences-currentFunctionSymbolDebounceTime|
+	to set the time to debounce the event.
 
 b:coc_cursors_activated					*b:coc_cursors_activated*
 
@@ -2376,21 +2403,24 @@ CocActionAsync({action}, [...{args}, [{callback}]])
 
 	When callback function exists as the last argument, the callback
 	function is called with `error` string as the first argument and
-	`resutl` as the second argument.  When no callback exists, error
+	`result` as the second argument.  When no callback exists, error
 	message would be echoed.
 
 	Checkout |coc-actions| for available actions.
 
-CocHasProvider({feature})				*CocHasProvider()*
+CocHasProvider({feature}, [{bufnr}])			*CocHasProvider()*
 
-	Check if provider exists for specified feature of current buffer.
+	Check if provider exists for specified feature of current or
+	{bufnr} buffer.
 	Supported features:
 
 	`rename` `onTypeEdit` `documentLink` `documentColor` `foldingRange`
 	`format` `codeAction` `workspaceSymbols` `formatRange` `hover`
 	`signature` `documentSymbol` `documentHighlight` `definition`
 	`declaration` `typeDefinition` `reference` `implementation` `codeLens`
-	`selectionRange`
+	`selectionRange` `formatOnType` `callHierarchy` `semanticTokens`
+	`semanticTokensRange` `linkedEditing` `inlayHint` `inlineValue`
+	`typeHierarchy`
 
 CocTagFunc({pattern}, {flags}, {info})			*CocTagFunc()*
 
@@ -2425,9 +2455,11 @@ Acceptable {action} names for |CocAction()| and |CocActionAsync()|.
 
 	Get all diagnostic items of the current Neovim session.
 
-"diagnosticInfo"					*CocAction('diagnosticInfo')*
+"diagnosticInfo" [{target}]				*CocAction('diagnosticInfo')*
 
 	Show diagnostic message at the current position, do not truncate.
+
+	Optional {target} could be `float` or `echo`.
 
 "diagnosticToggle" [{enable}]	 			*CocAction('diagnosticToggle')*
 
@@ -2603,13 +2635,9 @@ Acceptable {action} names for |CocAction()| and |CocActionAsync()|.
 
 "refactor"						*CocAction('refactor')*
 
-	Open refactor windows with current symbol as activated cursor ranges.
-	Check |coc-config-cursors| and |coc-config-refactor| for related
-	configuration. Use |coc-config-workspace-openResourceCommand| for
-	command to open buffers on save.
-
-	Use <CR> to open buffer at current position in split window.
-	Use <Tab> to invoke tab open or remove action with current chunk.
+	Open |coc-refactor-buffer| with current symbol as activated cursor
+	ranges. Requires LSP rename support enabled with current buffer, use
+	|:CocSearch| when rename support is not available.
 
 "format"						*CocAction('format')*
 
@@ -2622,6 +2650,10 @@ Acceptable {action} names for |CocAction()| and |CocActionAsync()|.
 	`V`, `char`, `line`.
 
 	When {mode} is omitted, it should be called using |formatexpr|.
+
+"snippetCancel"						*CocAction('snippetCancel')*
+
+	Cancel current snippet session.
 
 "snippetInsert" {range} {snippet} [{mode}]		*CocAction('snippetInsert')*
 
@@ -2969,8 +3001,12 @@ COMMANDS						*coc-commands*
 
 :CocCommand {name} [{args}] ... 			*:CocCommand*
 
-	Run a command contributed by extensions, use `<tab>` for name
-	completion.
+	Run a command provided by coc.nvim or contributed by extensions, use
+	`<tab>` for name completion.
+
+	This command send notification to coc.nvim, to perform task after
+	the command use |CocAction('runCommand')| instead.
+
 
 :CocOpenLog						*:CocOpenLog*
 
@@ -3007,7 +3043,7 @@ COMMANDS						*coc-commands*
 :CocSearch 						*:CocSearch*
 
 	Perform search by ripgrep https://github.com/BurntSushi/ripgrep,
-	refactor window would be opened.
+	and open |coc-refactor-buffer| with searched results.
 
 	Note: the search is performed on your files, so normally you should
 	save your buffers before invoke this command.
@@ -3320,27 +3356,20 @@ Semantic highlight groups are starts with `CocSem` which link to related
 highlight groups, use variable |g:coc_default_semantic_highlight_groups| to
 disable creation of these highlight groups.
 
+The highlight groups rules:
+>
+`CocSemType + type` for types
+`CocSemTypeMode + type + modifier` for modifier with type
+<
+
 Only semantic tokens types and `deprecated` modifier have default
 highlight groups.
 
 You need create highlight groups for highlight other modifiers and/or specific
 modifier with type, for example:
 >
-	" Add highlights for defaultLibrary modifier
-	hi link CocSemDefaultLibrary TSOtherDefaultLibrary
-	hi link CocSemDefaultLibraryClass TSTypeDefaultLibrary
-	hi link CocSemDefaultLibraryInterface TSTypeDefaultLibrary
-	hi link CocSemDefaultLibraryEnum TSTypeDefaultLibrary
-	hi link CocSemDefaultLibraryType TSTypeDefaultLibrary
-	hi link CocSemDefaultLibraryNamespace TSTypeDefaultLibrary
-
 	" Add highlights for declaration modifier
-	hi link CocSemDeclaration TSOtherDeclaration
-	hi link CocSemDeclarationClass TSTypeDeclaration
-	hi link CocSemDeclarationInterface TSTypeDeclaration
-	hi link CocSemDeclarationEnum TSTypeDeclaration
-	hi link CocSemDeclarationType TSTypeDeclaration
-	hi link CocSemDeclarationNamespace TSTypeDeclaration
+	hi link CocSemTypeModClassDeclaration ClassDeclaration
 <
 The modifier highlight groups have higher priority.
 
@@ -3497,49 +3526,52 @@ LIST COMMAND						*coc-list-command*
 							*coc-list-options*
 Options of CocList command~
 
-----top
+--top
+
 	Show list as top window.
 
-----tab
+--tab
+
 	Open list in new tabpage.
 
-----normal
+--normal
 
 	Start list in normal mode, recommended for short list.
 
-----no-sort
+--no-sort
+
 	Disable sort made by fuzzy score or most recently used, use it when
 	it's already sorted.
 
-----input={input}
+--input={input}
 
 	Specify the input on session start.
 
-----height={number}
+--height={number}
 
 	Specify the height of list window, override configuration
 	|coc-config-list-height|.  No effect when list opened in new tab by
 	`--tab`.
 
-----strict
-  -S
+--strict, -S
+
 	Use strict matching instead of fuzzy matching.
 
-----regex
-  -R
+--regex, -R
+
 	Use regex matching instead of fuzzy matching.
 
-----ignore-case
+--ignore-case
 
 	Ignore case when using strict matching or regex matching.
 
-----number-select
-  -N
+--number-select, -N
+
 	Type a line number to select an item and invoke the default action on
 	insert mode. Type `0` to select the 10th line.
 
-----interactive
-  -I
+--interactive, -I
+
 	Use interactive mode, list items would be reloaded on input
 	change, filter and sort would be done by list implementation.
 
@@ -3549,23 +3581,22 @@ Options of CocList command~
 	means options including `--strict`, `--no-sort`, `--regex`,
 	`--ignore-case` would not work at all.
 
-----auto-preview
-  -A
+--auto-preview, -A
 
 	Start a preview for the current item on the visible list.
 
-----no-quit
+--no-quit
 
 	Not quit list session after invoke action.
 
 	Note: you may need to refresh the list for current state.
 
-----first
+--first
 
 	Invoke default action for first list item on list open.
 	Nothing happens when the list is empty.
 
-----reverse
+--reverse
 
 	Reverse the order of list items shown in the window, the bottom line
 	would shown the first item.
@@ -3679,6 +3710,8 @@ Configurations `"list.normalMappings"` and `"list.insertMappings"` are used
 for customizing the list key-mappings, example: >
 
 	"list.insertMappings": {
+		"<C-space>": "do:previewtoggle",
+		"<C-_>": "do:help"
 		"<C-r>": "do:refresh",
 		"<C-f>": "feedkeys:\\<C-f>",
 		"<C-b>": "feedkeys:\\<C-b>",
@@ -3726,6 +3759,8 @@ The mapping expression should be `command:arguments`, available commands:
 	'end'            - move cursor to end.
 	'left'           - move cursor left.
 	'right'          - move cursor right.
+	'leftword'       - move cursor left by a word.
+	'rightword'      - move cursor right by a word.
 	'deleteforward'  - remove previous character.
 	'deletebackward' - remove next character.
 	'removetail'     - remove characters afterwards.

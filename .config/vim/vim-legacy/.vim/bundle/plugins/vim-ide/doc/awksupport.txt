@@ -1,10 +1,11 @@
-*awksupport.txt*                Awk Support                    April 21 2014
+*awksupport.txt*                 Awk Support                       Apr 19 2019
 
 Awk Support                                         *awk-support* *awksupport*
-                              Plugin version 1.2
+
+                             Plug-in version 1.4pre
                         for Vim version 7.0 and above
-                  Fritz Mehner  <mehner.fritz at fh-swf.de>
-                Wolfgang Mehner  <wolfgang-mehner at web.de>
+                   Wolfgang Mehner <wolfgang-mehner@web.de>
+                      Fritz Mehner <mehner.fritz@web.de>
 
 Awk Support implements an Awk-IDE for Awk/gAwk. It is written to considerably
 speed up writing Awk script code in a consistent style. This is done by
@@ -54,6 +55,7 @@ writing Awk scripts.
  4.3.1    Template definition               |awksupport-templates-definition|
  4.3.2    The macros <+text+> etc.          |awksupport-templates-jumptags|
  4.3.3    Command Ctrl-j                    |awksupport-Ctrl-j|
+ 4.4      File Skeletons                    |awksupport-file-skeleton|
  5.     WINDOWS PARTICULARITIES             |awksupport-windows|
  6.     TROUBLESHOOTING                     |awksupport-troubleshooting|
  7.     RELEASE NOTES                       |awksupport-release-notes|
@@ -132,7 +134,7 @@ n\cj.
 ----------------------
 The comment sign # can be set or removed at the beginning of the current line
 or for a marked block using the menu items 'comment' (or \cc) and 'uncomment'
-(or \cu).  A single line needs not to be marked (normal mode, insert mode).
+(or \co). A single line needs not to be marked (normal mode, insert mode).
 
 A marked block
 >
@@ -142,9 +144,9 @@ A marked block
 <
 will be changed into (and vice versa)
 >
- #  x = 33                                     # this is x
- #  y = 44                                     # and y
- #  z = 55                                     # and now z
+ #x = 33                                     # this is x
+ #y = 44                                     # and y
+ #z = 55                                     # and now z
 <
 1.1.4 FRAME COMMENTS, FILE HEADER, ...             *awksupport-comm-templates*
 --------------------------------------
@@ -339,15 +341,23 @@ Nearly all menu items insert code snippets or comments. All of these are
 contained within template files and can be changed by the user to meet their
 requirements (see|awksupport-templates|on how to use the template system).
 
-The menu item 'edit templates' opens the main template file in a local plugin
-installation. This is usually the file
-'$HOME/.vim/awk-support/templates/Templates'.  There may be dependent files
-loaded from the main file.  Now change whatever file you want, save it, and
-click on the menu item 'reread templates' to read in the file(s) and to
-rebuild the internal representation of the templates. If menu items,  hotkeys,
-or shortcuts have been added or changed these changes will be applied with the
-next start of Vim.
+The menu items 'edit ... templates' open various template files. The stock
+templates are usually located in the "local" template file: >
+  ~/.vim/awk-support/templates/Templates
+The template files named "custom" and "personal" can be used for
+customization, which avoids editing the stock templates.
+There may be dependent files loaded from the main files. Change whatever file
+you want, save it, and click on the menu item 'reread templates' to read in
+the file(s) and to rebuild the internal representation of the templates.
 
+Template browser
+----------------
+When editing a template file, it is selected via |:Explore|. You can change
+this behavior by setting a global variable in your ~/.vimrc (see
+|g:Templates_TemplateBrowser|):
+>
+  let g:Templates_TemplateBrowser = 'browse'
+<
 ------------------------------------------------------------------------------
 1.8  MENU 'Run'                                               *awksupport-run*
 ------------------------------------------------------------------------------
@@ -369,8 +379,8 @@ For convenience consider to use maps like
 >
   noremap  <silent> <F5>    :copen<CR>
   noremap  <silent> <F6>    :cclose<CR>
-  noremap  <silent> <F7>    :cp<CR>
-  noremap  <silent> <F8>    :cn<CR>
+  noremap  <silent> <F7>    :cprevious<CR>
+  noremap  <silent> <F8>    :cnext<CR>
 <
 in your .vimrc file to jump to the error locations (F7,F8) and to open and
 close the error window (F5,F6). This makes navigation a lot easier (see also
@@ -426,18 +436,19 @@ If the buffer gets a new name with "save as" the arguments will now belong to
 the buffer with the new name.
 
 1.8.6 Hardcopy                                           *awksupport-hardcopy*
+--------------
 
-Generates a PostScript file from the whole buffer or from a marked region.
-The hardcopy goes to the current working directory.  If the buffer contains
+Generates a PostScript file from the whole buffer or from a marked region. The
+hardcopy is written to the current working directory. If the buffer contains
 documentation or other material from non-writable directories the hardcopy
 goes to the HOME directory. The output destination will be shown in a message.
 
 The print header contains date and time according the current locale. The
-definition used is
+definition used is:
 >
-  let s:Awk_Printheader = "%<%f%h%m%<  %=%{strftime('%x %X')}     Page %N"
+  let g:Awk_Printheader = "%<%f%h%m%<  %=%{strftime('%x %X')}     Page %N"
 <
-The current locale can be overwritten by changing the language, e.g.
+The current locale can be overwritten by changing the language, e.g. :
 >
   :language C
 <
@@ -445,7 +456,7 @@ or by setting a global variable in the file '.vimrc', e.g. :
 >
   let g:Awk_Printheader = "%<%f%h%m%<  %=%{strftime('%x %X')}     SEITE %N"
 <
-See :h printheader and :h strftime()  for more details.
+See |printheader| and |strftime()| for more details.
 
 1.8.7 Settings                                           *awksupport-settings*
 --------------
@@ -484,7 +495,7 @@ value.  Possible values are 'vim', 'buffer' and 'xterm'.
 Vim (non-GUI) : The output destination can be toggled between (1) and (2)
                 using the hotkey \ro .
 
-The xterm defaults can be set in .vimrc by the variable g:Awk_XtermDefaults .
+The xterm defaults can be set in .vimrc by the variable g:Xterm_Options .
 The default is "-fa courier -fs 12 -geometry 80x24" :
   font name     : -fa courier
   font size     : -fs 12
@@ -531,7 +542,7 @@ Legend:  (i) insert mode, (n) normal mode, (v) visual mode
   [n]\cj     adjust end-of-line comments         (n, i, v)
      \cs     set end-of-line comment column      (n)
   [n]\cc     comment code                        (n, i, v)
-  [n]\cu     uncomment code                      (n, i, v)
+  [n]\co     uncomment code                      (n, i, v)
      \cfr    frame comment                       (n, i)
      \cfu    function description                (n, i)
      \ch     file header                         (n, i)
@@ -592,6 +603,14 @@ Legend:  (i) insert mode, (n) normal mode, (v) visual mode
      \nw     write code snippet                  (n, i, v)
      \ne     edit code snippet                   (n, i)
 
+     \ntg    edit global template file           (n, i)
+     \ntl    edit local templates                (n, i)
+     \ntc    edit custom template file           (n, i)
+     \ntp    edit personal template file         (n, i)
+     \ntr    reread the templates                (n, i)
+     \ntw    template setup wizard               (n, i)
+     \nts    switch template style               (n, i)
+
   -- Run -----------------------------------------------------
 
      \rr     save and run script                 (n, i)
@@ -634,9 +653,7 @@ influences only files with filetype 'vim'.
 3.1  FILES (after installation)                      *awksupport-custom-files*
 ------------------------------------------------------------------------------
 
-README.awksupport                  Release notes, installation description.
-
-ftplugin/help.vim                  Filetype plugin to extend Vim help.
+awk-support/README.md              Release notes, installation description.
 
 plugin/awk-support.vim             The Awk plugin for Vim/gVim.
 
@@ -647,7 +664,9 @@ awk-support/codesnippets/*         Some code snippets as a starting point.
 awk-support/templates/*            Awk template files
                                    (see |awksupport-comm-templates|).
 
-autoload/mmtemplates/core          The template engine.
+autoload/mmtemplates/*             The template engine.
+
+awk-support/wordlists/*            Additional word lists (dictionaries).
 
 The following files and extensions are for convenience only.  awk-support.vim
 will work without them.
@@ -674,9 +693,10 @@ Several global variables are checked by the plugin to customize it:
 ------------------------------------------------------------------------------
 Global Variable               Default Value
 ------------------------------------------------------------------------------
-g:Awk_Awk                   'awk' (Linux/U**X), 'awk.exe' (Windows)
-g:Awk_LocalTemplateFile     $HOME.'/.vim/awk-support/templates/Templates'
+g:Awk_Executable            'awk' (Linux/U**X), 'awk.exe' (Windows)
 g:Awk_GlobalTemplateFile    $VIM.'/vimfiles/awk-support/templates/Templates'
+g:Awk_LocalTemplateFile     $HOME.'/.vim/awk-support/templates/Templates'
+g:Awk_CustomTemplateFile    $HOME.'/.vim/templates/awk.templates'
 g:Awk_CodeSnippets          $HOME.'/.vim/awk-support/codesnippets' (Linux/U**X)
                             $VIM.'\vimfiles\awk-support/codesnippets/'(Windows)
 g:Awk_LoadMenus             'yes'
@@ -684,17 +704,25 @@ g:Awk_CreateMenusDelayed    'no'
 g:Awk_RootMenu              '&Awk'
 g:Awk_GuiSnippetBrowser     'gui'
 g:Awk_InsertFileHeader      'yes'
+g:Awk_Ctrl_j                'yes'
+g:Awk_Ctrl_d                'yes'
 g:Awk_LineEndCommColDefault 49
 g:Awk_Printheader           '%<%f%h%m%<  %=%{strftime('%x %X')}     Page %N'
                              'vim.exe'     (Windows)
 g:Awk_MapLeader             '\'
 
+g:Xterm_Executable          'xterm'
+g:Xterm_Options             '-fa courier -fs 12 -geometry 80x24'
+
 ------------------------------------------------------------------------------
 Global Variable              Description
 ------------------------------------------------------------------------------
-g:Awk_Awk                   set the awk executable
-g:Awk_LocalTemplateFile     sets the local template file (see|awksupport-templates|)
+g:Awk_Executable            set the AWK executable
+g:Awk_Awk                   set the AWK executable (included for backwards
+                            compatibility only)
 g:Awk_GlobalTemplateFile    sets the global template file (see|awksupport-templates|)
+g:Awk_LocalTemplateFile     sets the local template file (see|awksupport-templates|)
+g:Awk_CustomTemplateFile    sets the custom template file (see|awksupport-templates|)
 g:Awk_CodeSnippets          set the personal code snippet directory
 g:Awk_LoadMenus             Load menus and mappings ("yes", "no") at start up.
 g:Awk_CreateMenusDelayed    Load menus only with filetype 'awk'
@@ -702,10 +730,15 @@ g:Awk_RootMenu              The name of the root menu item of this plugin
                              (see |awksupport-custom-root|).
 g:Awk_GuiSnippetBrowser     code snippet browser: 'gui', 'commandline'
 g:Awk_InsertFileHeader      insert file description comment in a new file ('yes', 'no')
+g:Awk_Ctrl_j                hotkey Ctrl-J 'yes'/'no' (see |awksupport-Ctrl-j|)
+g:Awk_Ctrl_d                hotkey Ctrl-D 'yes'/'no' (see |awksupport-templates-jumptags|)
 
 g:Awk_LineEndCommColDefault default starting column for line end comments
 g:Awk_Printheader           hardcopy header format
 g:Awk_MapLeader             the map leader for hotkeys (see|awksupport-usage-vim|)
+
+g:Xterm_Executable          The xterm executable (see |awksupport-xterm|).
+g:Xterm_Options             The xterm options (see |awksupport-xterm|).
 
 To override the defaults add appropriate assignments in '.vimrc', e.g.
 >
@@ -762,23 +795,29 @@ the following line in '$HOME/.vimrc':
 
 As ****** USER ****** :
 
-The plugin tries to create a minimal template file 'Templates' (and the
-necessary directory '$HOME/.vim/awk-support/templates') when the first buffer
-with filetype 'vim' will be opened. You should edit this file to personalize
-some macros.
+Use the template setup wizard:
+  Awk -> Snippets -> template setup wizard
+to create a personalization file and/or a custom template file.
 
-You can also have local templates which override the global ones. To see a
-messages in this case set a global variable in '$HOME/.vimrc' (Windows:
-'$HOME\_vimrc'):
+The personalization file will be read by all plug-ins supporting this feature,
+and should contain only information relevant for all template libraries. You
+can set some macros in this file with your personal information in order to
+obtain personalized comments, e.g. something like this:
 >
-  let g:Awk_TemplateOverriddenMsg= 'yes'
+ SetMacro( 'AUTHOR',      'Wolfgang Mehner' )
+ SetMacro( 'AUTHORREF',   'wm' )
+ SetMacro( 'EMAIL',       'wolfgang-mehner@web.de' )
+ SetMacro( 'COPYRIGHT',   'Copyright (c) |YEAR|, |AUTHOR|' )
 <
-The default is 'no'.
+Use the custom template file for Awk templates which override the global
+templates or to add new ones.
 
-Create your private snippet directory:
->
+The old system (before version 1.3), using a "local" template file, >
+  ~/.vim/awk-support/templates
+is still supported for backwards compatibility.
+
+Create your private snippet directory: >
   mkdir --parents  $HOME/.vim/awk-support/codesnippets
-<
 You may want to copy the snippets coming with this plugin (in
 $VIM/vimfiles/awk-support/codesnippets) into the new directory or to set a
 link to the global directory.
@@ -786,10 +825,6 @@ link to the global directory.
 ==============================================================================
 4.  TEMPLATE FILES AND TAGS                             *awksupport-templates*
 ==============================================================================
-
-------------------------------------------------------------------------------
-4.1  Template Files                               *awksupport-templates-files*
-------------------------------------------------------------------------------
 
 Nearly all menu items insert code snippets or comments. All of these are
 contained within template files and can be changed by the user to meet their
@@ -804,26 +839,47 @@ The master template file is '$HOME/.vim/awk-support/templates/Templates' for
 a user installation and  '$VIM/vimfiles/awk-support/templates/Templates' for
 a system-wide installation (see |awksupport-system-wide|).
 
-The master template file starts with a macro section followed by templates for
-single menu items or better by including other template files grouping the
-templates according to the menu structure of this plugin. The master file
-usually looks like this (my settings as an example):
+The master template file is '$HOME/.vim/awk-support/templates/Templates' for a
+user installation and  '$VIM/vimfiles/awk-support/templates/Templates' for a
+system-wide installation (see |awksupport-system-wide|).
+
+The master template file can be edited itself to adapt the templates/menus to
+the users need.  Alternatively, a custom template file can be added (see
+g:Awk_CustomTemplateFile), which eliminates the need to edit stock templates.
+The personalization (name, email, ..., date and time format) can be done in a
+special personalization template file. It will be read by all plug-ins which
+support this feature, so it should only contain basic information not
+pertaining to a specific programming language. It can be set up using a
+wizard, which is run by the map \ntw or the menu entry:
+  Awk -> Snippets -> template setup wizard
+
+Further template files can be added using the call: >
+  call mmtemplates#config#Add ( 'awk', '<PATH>/some.templates', 'example', 'nte' )
+The first parameter adds the file to your Awk templates, the second is the
+path. The remaining two optional parameters specify the symbolic name for
+these templates and the map to edit them. The map is '\nte' in this example,
+if the standard mapleader is set.
+
+------------------------------------------------------------------------------
+4.1  Template Files                               *awksupport-templates-files*
+------------------------------------------------------------------------------
+
+The master template file starts with various settings followed by templates
+for single menu items or better by including other template files grouping the
+templates according to the menu structure of this plug-in. The master file
+usually looks like this:
 >
  § =============================================================
  §  User Macros
  § =============================================================
 
- SetMacro( 'AUTHOR',      'Dr. Fritz Mehner' )
- SetMacro( 'AUTHORREF',   'fgm' )
- SetMacro( 'COMPANY',     '' )
- SetMacro( 'COPYRIGHT',   'Copyright (c) |YEAR|, |AUTHOR|' )
- SetMacro( 'EMAIL',       'mehner.fritz@fh-swf.de' )
- SetMacro( 'LICENSE',     'GNU General Public License' )
- SetMacro( 'ORGANIZATION','FH Südwestfalen, Iserlohn' )
-
- SetFormat( 'DATE', '%x' )
- SetFormat( 'TIME', '%H:%M' )
- SetFormat( 'YEAR', '%Y' )
+ SetMacro( 'AUTHOR',       'YOUR NAME' )
+ SetMacro( 'AUTHORREF',    '' )
+ SetMacro( 'EMAIL',        '' )
+ SetMacro( 'ORGANIZATION', '' )
+ SetMacro( 'COMPANY',      '' )
+ SetMacro( 'COPYRIGHT',    'Copyright (c) |YEAR|, |AUTHOR|' )
+ SetMacro( 'LICENSE',      'GNU General Public License' )
 
  SetStyle( 'default' )
 
@@ -847,19 +903,21 @@ usually looks like this (my settings as an example):
 <
 Lines starting with a paragraph sign are comments. The section starting with
 >
-  SetMacro( 'AUTHOR',      'Dr. Fritz Mehner' )
+  SetMacro( 'AUTHOR',      'YOUR NAME' )
 <
-assigns values to predefined tags (macros).  Arbitrary user-defined macros are
+assigns values to predefined tags (macros). Arbitrary user-defined macros are
 possible. The macro name must follows the rules for a C language identifier:
-first character letter  or underscore; case matters; digits are allowed
+first character letter or underscore; case matters; digits are allowed
 beginning with the second character.
+Some of the macros assigned here are placeholders, they will be overwritten by
+template files read later on, which contain the user's configuration.
 
 The statement
 >
   IncludeFile( 'comments.templates' )
 <
 includes the templates from the file 'comments.templates' (in the same
-directory). An absolute path would also be possible.  The statement
+directory). An absolute path would also be possible. The statement
 >
   MenuShortcut( 'Comments',      'c' )
 <
@@ -892,6 +950,7 @@ personalize templates.
  <CURSOR>           The cursor position after insertion of a template.
  <+text+>,<-text->  See |awksupport-templates-jumptags|.
  {+text+},{-text-}
+ [+text+],[-text-]
 
  <SPLIT>            The split point when inserting in visual mode
                     (see|awksupport-templates|)
@@ -942,6 +1001,10 @@ There are four jump tag types which can be used as jump targets in templates:
  <-text->   Same as the two above. Will be removed if the template is used
  {-text-}   in visual mode.
 
+ [+text+]   The "optional" tag. Serves as a jump tag, but can be deleted using
+            Ctrl-d.
+ [-text-]   Same as above, removed in visual mode.
+
 The text inside the brackets is userdefined and can be empty. The text can be
 composed from letters (uppercase and lowercase), digits, and underscores.
 After the insertion of an template these jump targets will be highlighted.
@@ -965,6 +1028,33 @@ you jump to the target <-IF PART-> and deletes it.  When the block is written
 a Ctrl-j leads you to the else-part.  The target <-ELSE_PART-> disappears and
 you can type on.
 
+------------------------------------------------------------------------------
+4.4  FILE SKELETONS                                 *awksupport-file-skeleton*
+------------------------------------------------------------------------------
+                                                      *g:Awk_InsertFileHeader*
+If g:Awk_InsertFileHeader is set to "yes", a file skeleton is automatically
+inserted into new Awk scripts. The list of templates used to create this
+skeleton is specified in the template library. For this purpose a property is
+used, which can for example be set in the customization file
+(see |awksupport-templates|).
+
+                                                   *Awk::FileSkeleton::Script*
+The file skeleton is controlled via this properties, which can be set in one
+of the template files:
+>
+  SetProperty ( 'Awk::FileSkeleton::Script', 'Comments.file description' )
+<
+This inserts only a comment box to document the file. To disable the insertion
+completely, set the property to an empty string: >
+  SetProperty ( 'Awk::FileSkeleton::Script', '' )
+In general, this property is a semicolon-separated list of templates to be
+inserted: >
+  SetProperty ( 'Awk::FileSkeleton::Script', 'Comments.shebang;Comments.file description; ;Skeleton.script-start' )
+This will insert a shebang, a file description, and some code from the
+template "Skeleton.script-start". If a space appears as an entry in the list,
+an empty line is inserted: >
+  '...; ;...'
+<
 ==============================================================================
 5.  WINDOWS PARTICULARITIES                               *awksupport-windows*
 ==============================================================================
@@ -1012,7 +1102,7 @@ for the system
 7.  RELEASE NOTES                                   *awksupport-release-notes*
 ==============================================================================
 
-See file 'README.awksupport'.
+See files 'README.md' and 'ChangeLog'.
 
 ==============================================================================
-vim:tw=78:noet:ts=2:ft=help:norl:
+vim:tw=78:expandtab:ts=2:ft=help:norl:

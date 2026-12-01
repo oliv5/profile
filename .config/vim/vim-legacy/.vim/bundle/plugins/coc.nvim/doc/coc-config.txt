@@ -89,8 +89,8 @@ Colors~
 							*coc-config-colors*
 "colors.enable"						*coc-config-colors-enable*
 
-	Enable colors highlight feature, for termainal vim, 'termguicolors'
-	option should be enabled and the termainal support gui colors.
+	Enable colors highlight feature, for terminal vim, 'termguicolors'
+	option should be enabled and the terminal support gui colors.
 
 	Scope: `language-overridable`, default: `false`
 
@@ -442,6 +442,13 @@ DocumentHighlight~
 
 	Scope: `resource`, default: `-1`
 
+"documentHighlight.limit"				*coc-config-documentHighlight-limit*
+
+	Limit the highlights added by matchaddpos, too many positions could
+	cause vim slow.
+
+	Scope: `resource`, default: `100`
+
 "documentHighlight.timeout"				*coc-config-documentHighlight-timeout*
 
 	Timeout for document highlight, in milliseconds.
@@ -539,29 +546,11 @@ InlayHint~
 
 	Scope: `language-overridable`, default: `true`
 
-"inlayHint.parameterSeparator"				*coc-config-inlayHint-parameterSeparator*
-
-	Separator for parameter inlay hint, neovim only.
-
-	Scope: `language-overridable`, default: `""`
-
 "inlayHint.refreshOnInsertMode"				*coc-config-inlayHint-refreshOnInsertMode*
 
 	Refresh inlayHints on insert mode.
 
 	Scope: `language-overridable`, default: `false`
-
-"inlayHint.subSeparator"				*coc-config-inlayHint-subSeparator*
-
-	Separator for chained inlay hints, neovim only.
-
-	Scope: `language-overridable`, default: `" "`
-
-"inlayHint.typeSeparator"				*coc-config-inlayHint-typeSeparator*
-
-	Separator for type inlay hint, neovim only.
-
-	Scope: `language-overridable`, default: `""`
 
 ------------------------------------------------------------------------------
 Links~
@@ -1112,6 +1101,12 @@ Suggest~
 
 	Scope: `language-overridable`, default: `false`
 
+"suggest.chineseSegments"				*coc-config-suggest-chineseSegments*
+
+	Divide Chinese sentence into segments in around/buffer source.
+
+	Scope: `language-overridable`, default: `true`
+
 "suggest.asciiMatch"					*coc-config-suggest-asciiMatch*
 
 	Convert unicode characters to ascii for match.
@@ -1309,6 +1304,13 @@ Suggest~
 
 	Remove completion items with duplicated word for all sources, snippet
 	items are excluded.
+
+	Scope: `language-overridable`, default: `false`
+
+"suggest.removeCurrentWord"				*coc-config-suggest-removeCurrentWord*
+
+	Remove word item (from around and buffer source) that is identical to
+	current input
 
 	Scope: `language-overridable`, default: `false`
 
@@ -1524,10 +1526,17 @@ Preferences~
 
 "coc.preferences.currentFunctionSymbolAutoUpdate"	*coc-preferences-currentFunctionSymbolAutoUpdate*
 
-	Automatically update the value of b:coc_current_function on CursorHold
+	Automatically update the value of b:coc_current_function on CursorMove
 	event
 
 	Scope: `language-overridable`, default: `false`
+
+"coc.preferences.currentFunctionSymbolDebounceTime"	*coc-preferences-currentFunctionSymbolDebounceTime*
+
+	Set debounce timer for the update of b:coc_current_function on CursorMove
+	event
+
+	Scope: `application`, default: `300`
 
 "coc.preferences.enableLinkedEditing"			*coc-preferences-enableLinkedEditing*
 
@@ -1649,6 +1658,11 @@ Preferences~
 	Will save handler timeout.
 
 	Scope: `application`, default: `500`
+
+"coc.preferences.tagDefinitionTimeout" 			*coc-preferences-tagDefinitionTimeout*
+
+	The timeout of CocTagFunc.
+	Scope: `application`, default: `0`
 
 ------------------------------------------------------------------------------
 Float configuration~

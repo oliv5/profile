@@ -15,8 +15,7 @@
 "                  documentation.
 "
 "  Configuration:  There are at least some personal details which should be
-"                   configured (see the files README.perlsupport and
-"                   perlsupport.txt).
+"                   configured (see the files README.md and perlsupport.txt).
 "
 "   Dependencies:  perl           pod2man
 "                  podchecker     pod2text
@@ -35,11 +34,14 @@
 "                  ddd                  (debugger frontend)
 "                  sort(1)              (rearrange profiler statistics)
 "
-"         Author:  Dr.-Ing. Fritz Mehner <mehner.fritz@fh-swf.de>
+"         Author:  Wolfgang Mehner <wolfgang-mehner@web.de>
+"                  Fritz Mehner <mehner.fritz@web.de>
 "
 "        Version:  see variable  g:Perl_PluginVersion  below
 "        Created:  09.07.2001
+"       Revision:  26.06.2019
 "        License:  Copyright (c) 2001-2014, Fritz Mehner
+"                  Copyright (c) 2015-2020, Wolfgang Mehner
 "                  This program is free software; you can redistribute it
 "                  and/or modify it under the terms of the GNU General Public
 "                  License as published by the Free Software Foundation,
@@ -51,143 +53,299 @@
 "                  See the GNU General Public License version 2 for more details.
 "        Credits:  see perlsupport.txt
 "-------------------------------------------------------------------------------
-"
-" Prevent duplicate loading:
-"
-if exists("g:Perl_PluginVersion") || &compatible
-  finish
+
+"-------------------------------------------------------------------------------
+" === Basic checks ===   {{{1
+"-------------------------------------------------------------------------------
+
+" need at least 7.0
+if v:version < 700
+	echohl WarningMsg
+	echo 'The plugin perl-support.vim needs Vim version >= 7.'
+	echohl None
+	finish
 endif
-let g:Perl_PluginVersion= "5.3.1"
+
+" prevent duplicate loading
+" need compatible
+if exists("g:Perl_PluginVersion") || &cp
+	finish
+endif
+
+let g:Perl_PluginVersion= "5.5alpha"                  " version number of this script; do not change
+
+"-------------------------------------------------------------------------------
+" === Auxiliary functions ===   {{{1
+"-------------------------------------------------------------------------------
+
+"-------------------------------------------------------------------------------
+" s:ApplyDefaultSetting : Write default setting to a global variable.   {{{2
 "
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_SetGlobalVariable     {{{1
-"   DESCRIPTION:  Define a global variable and assign a default value if nor
-"                 already defined
-"    PARAMETERS:  name - global variable
-"                 default - default value
-"===============================================================================
-function! s:perl_SetGlobalVariable ( name, default )
-  if !exists('g:'.a:name)
-    exe 'let g:'.a:name."  = '".a:default."'"
+" Parameters:
+"   varname - name of the variable (string)
+"   value   - default value (string)
+" Returns:
+"   -
+"
+" If g:<varname> does not exists, assign:
+"   g:<varname> = value
+"-------------------------------------------------------------------------------
+
+function! s:ApplyDefaultSetting ( varname, value )
+	if ! exists( 'g:'.a:varname )
+		let {'g:'.a:varname} = a:value
+	endif
+endfunction
+
+"-------------------------------------------------------------------------------
+" s:ErrorMsg : Print an error message.   {{{2
+"
+" Parameters:
+"   line1 - a line (string)
+"   line2 - a line (string)
+"   ...   - ...
+" Returns:
+"   -
+"-------------------------------------------------------------------------------
+
+function! s:ErrorMsg ( ... )
+	echohl WarningMsg
+	for line in a:000
+		echomsg line
+	endfor
+	echohl None
+endfunction
+
+"-------------------------------------------------------------------------------
+" s:GetGlobalSetting : Get a setting from a global variable.   {{{2
+"
+" Parameters:
+"   varname - name of the variable (string)
+"   glbname - name of the global variable (string, optional)
+" Returns:
+"   -
+"
+" If 'glbname' is given, it is used as the name of the global variable.
+" Otherwise the global variable will also be named 'varname'.
+"
+" If g:<glbname> exists, assign:
+"   s:<varname> = g:<glbname>
+"-------------------------------------------------------------------------------
+
+function! s:GetGlobalSetting ( varname, ... )
+	let lname = a:varname
+	let gname = a:0 >= 1 ? a:1 : lname
+	if exists( 'g:'.gname )
+		let {'s:'.lname} = {'g:'.gname}
+	endif
+endfunction
+
+"-------------------------------------------------------------------------------
+" s:ImportantMsg : Print an important message.   {{{2
+"
+" Parameters:
+"   line1 - a line (string)
+"   line2 - a line (string)
+"   ...   - ...
+" Returns:
+"   -
+"-------------------------------------------------------------------------------
+
+function! s:ImportantMsg ( ... )
+	echohl Search
+	echo join ( a:000, "\n" )
+	echohl None
+endfunction    " ----------  end of function s:ImportantMsg  ----------
+
+"-------------------------------------------------------------------------------
+" s:SID : Return the <SID>.   {{{2
+"
+" Parameters:
+"   -
+" Returns:
+"   SID - the SID of the script (string)
+"-------------------------------------------------------------------------------
+
+function! s:SID ()
+	return matchstr ( expand('<sfile>'), '<SNR>\zs\d\+\ze_SID$' )
+endfunction    " ----------  end of function s:SID  ----------
+
+"-------------------------------------------------------------------------------
+" s:UserInput : Input after a highlighted prompt.   {{{2
+"
+" Parameters:
+"   prompt - the prompt (string)
+"   text - the default input (string)
+"   compl - completion (string, optional)
+"   clist - list, if 'compl' is "customlist" (list, optional)
+" Returns:
+"   input - the user input, an empty sting if the user hit <ESC> (string)
+"-------------------------------------------------------------------------------
+
+function! s:UserInput ( prompt, text, ... )
+
+	echohl Search                                         " highlight prompt
+	call inputsave()                                      " preserve typeahead
+	if a:0 == 0 || a:1 == ''
+		let retval = input( a:prompt, a:text )
+	elseif a:1 == 'customlist'
+		let s:UserInputList = a:2
+		let retval = input( a:prompt, a:text, 'customlist,<SNR>'.s:SID().'_UserInputEx' )
+		let s:UserInputList = []
 	else
-		" check for an empty initialization
-		exe 'let	val	= g:'.a:name
-		if empty(val)
-			exe 'let g:'.a:name."  = '".a:default."'"
-		endif
-  endif
-endfunction   " ---------- end of function  s:perl_SetGlobalVariable  ----------
+		let retval = input( a:prompt, a:text, a:1 )
+	endif
+	call inputrestore()                                   " restore typeahead
+	echohl None                                           " reset highlighting
+
+	let retval  = substitute( retval, '^\s\+', "", "" )   " remove leading whitespaces
+	let retval  = substitute( retval, '\s\+$', "", "" )   " remove trailing whitespaces
+
+	return retval
+
+endfunction    " ----------  end of function s:UserInput ----------
+
+"-------------------------------------------------------------------------------
+" s:UserInputEx : ex-command for s:UserInput.   {{{3
+"-------------------------------------------------------------------------------
+function! s:UserInputEx ( ArgLead, CmdLine, CursorPos )
+	if empty( a:ArgLead )
+		return copy( s:UserInputList )
+	endif
+	return filter( copy( s:UserInputList ), 'v:val =~ ''\V\<'.escape(a:ArgLead,'\').'\w\*''' )
+endfunction    " ----------  end of function s:UserInputEx  ----------
+" }}}3
+"-------------------------------------------------------------------------------
+
+"-------------------------------------------------------------------------------
+" s:WarningMsg : Print a warning/error message.   {{{2
 "
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_SetLocalVariable     {{{1
-"   DESCRIPTION:  Assign a value to a local variable if a corresponding global
-"                 variable exists
-"    PARAMETERS:  name - name of a global variable
-"===============================================================================
-function! s:perl_SetLocalVariable ( name )
-  if exists('g:'.a:name)
-    exe 'let s:'.a:name.'  = g:'.a:name
-  endif
-endfunction   " ---------- end of function  s:perl_SetLocalVariable  ----------
-"
-call s:perl_SetGlobalVariable( "Perl_MenuHeader",'yes' )
-call s:perl_SetGlobalVariable( "Perl_OutputGvim",'vim' )
-call s:perl_SetGlobalVariable( "Perl_PerlRegexSubstitution",'$~' )
-"
-"------------------------------------------------------------------------------
-"
-" Platform specific items:
-" - plugin directory
-" - characters that must be escaped for filenames
-"
-let s:MSWIN = has("win16") || has("win32")   || has("win64")    || has("win95")
-let s:UNIX	= has("unix")  || has("macunix") || has("win32unix")
-"
-let s:Perl_Perl			          = ''                     " the Perl interpreter used
+" Parameters:
+"   line1 - a line (string)
+"   line2 - a line (string)
+"   ...   - ...
+" Returns:
+"   -
+"-------------------------------------------------------------------------------
+
+function! s:WarningMsg ( ... )
+	echohl WarningMsg
+	echo join ( a:000, "\n" )
+	echohl None
+endfunction    " ----------  end of function s:WarningMsg  ----------
+
+" }}}2
+"-------------------------------------------------------------------------------
+
+"-------------------------------------------------------------------------------
+" === Module setup ===   {{{1
+"-------------------------------------------------------------------------------
+
+"-------------------------------------------------------------------------------
+" == Platform specific items ==   {{{2
+"-------------------------------------------------------------------------------
+
+let s:MSWIN = has("win16") || has("win32")   || has("win64")     || has("win95")
+let s:UNIX  = has("unix")  || has("macunix") || has("win32unix")
+
+let s:Perl_Executable         = ''                     " the Perl interpreter used
 let s:Perl_Perl_is_executable = 0                      " the Perl interpreter used
 let g:Perl_Installation				= '*undefined*'
 let g:Perl_PluginDir					= ''
 "
 let s:Perl_GlobalTemplateFile	= ''
 let s:Perl_LocalTemplateFile	= ''
+let s:Perl_CustomTemplateFile = ''              " the custom templates
 let g:Perl_FilenameEscChar 		= ''
 "
 let s:Perl_ToolboxDir					= []
-"
-if  s:MSWIN
-  " ==========  MS Windows  ======================================================
-	"
+
+if s:MSWIN
+	" ==========  MS Windows  ======================================================
+
 	let g:Perl_PluginDir = substitute( expand('<sfile>:p:h:h'), '\', '/', 'g' )
-	"
+
 	" change '\' to '/' to avoid interpretation as escape character
 	if match(	substitute( expand("<sfile>"), '\', '/', 'g' ),
 				\		substitute( expand("$HOME"),   '\', '/', 'g' ) ) == 0
 		" USER INSTALLATION ASSUMED
 		let g:Perl_Installation				= 'local'
 		let s:Perl_LocalTemplateFile	= g:Perl_PluginDir.'/perl-support/templates/Templates'
+		let s:Perl_CustomTemplateFile = $HOME.'/vimfiles/templates/perl.templates'
 		let s:Perl_ToolboxDir				 += [ g:Perl_PluginDir.'/autoload/mmtoolbox/' ]
 	else
 		" SYSTEM WIDE INSTALLATION
 		let g:Perl_Installation				= 'system'
 		let s:Perl_GlobalTemplateFile	= g:Perl_PluginDir.'/perl-support/templates/Templates'
 		let s:Perl_LocalTemplateFile	= $HOME.'/vimfiles/perl-support/templates/Templates'
+		let s:Perl_CustomTemplateFile = $HOME.'/vimfiles/templates/perl.templates'
 		let s:Perl_ToolboxDir				 += [
 					\	g:Perl_PluginDir.'/autoload/mmtoolbox/',
 					\	$HOME.'/vimfiles/autoload/mmtoolbox/' ]
-	end
-	"
-	let s:Perl_Perl		  	          = 'C:/Perl/bin/perl.exe'
-  let g:Perl_FilenameEscChar 			= ''
-	"
+	endif
+
+	let s:Perl_Executable           = 'C:/Perl/bin/perl.exe'
+  let g:Perl_FilenameEscChar      = ''
+
 else
-  " ==========  Linux/Unix  ======================================================
-	"
+	" ==========  Linux/Unix  ======================================================
+
 	let g:Perl_PluginDir = expand("<sfile>:p:h:h")
-	"
+
 	if match( expand("<sfile>"), resolve( expand("$HOME") ) ) == 0
 		" USER INSTALLATION ASSUMED
 		let g:Perl_Installation				= 'local'
 		let s:Perl_LocalTemplateFile	= g:Perl_PluginDir.'/perl-support/templates/Templates'
+		let s:Perl_CustomTemplateFile = $HOME.'/.vim/templates/perl.templates'
 		let s:Perl_ToolboxDir				 += [ g:Perl_PluginDir.'/autoload/mmtoolbox/' ]
 	else
 		" SYSTEM WIDE INSTALLATION
 		let g:Perl_Installation				= 'system'
 		let s:Perl_GlobalTemplateFile	= g:Perl_PluginDir.'/perl-support/templates/Templates'
 		let s:Perl_LocalTemplateFile	= $HOME.'/.vim/perl-support/templates/Templates'
+		let s:Perl_CustomTemplateFile = $HOME.'/.vim/templates/perl.templates'
 		let s:Perl_ToolboxDir				 += [
 					\	g:Perl_PluginDir.'/autoload/mmtoolbox/',
 					\	$HOME.'/.vim/autoload/mmtoolbox/' ]
 	endif
-	"
-	let s:Perl_Perl		  	          = '/usr/bin/perl'
-  let g:Perl_FilenameEscChar 			= ' \%#[]'
-	"
+
+	let s:Perl_Executable           = 'perl'
+  let g:Perl_FilenameEscChar      = ' \%#[]'
+
   " ==============================================================================
 endif
-"
+
 " g:Perl_CodeSnippets is used in autoload/perlsupportgui.vim
-"
 let s:Perl_CodeSnippets  				= g:Perl_PluginDir.'/perl-support/codesnippets/'
-call s:perl_SetGlobalVariable( 'Perl_CodeSnippets', s:Perl_CodeSnippets )
+call s:ApplyDefaultSetting( 'Perl_CodeSnippets', s:Perl_CodeSnippets )
+
+"-------------------------------------------------------------------------------
+" == Various settings ==   {{{2
+"-------------------------------------------------------------------------------
+
+call s:ApplyDefaultSetting( 'Perl_PerlTags', 'off' )
+
+"-------------------------------------------------------------------------------
+" Use of dictionaries   {{{3
 "
-"
-call s:perl_SetGlobalVariable( 'Perl_PerlTags', 'off' )
-"
+" - keyword completion is enabled by the function 's:CreateAdditionalMaps' below
+"-------------------------------------------------------------------------------
+
 if !exists("g:Perl_Dictionary_File")
-  let g:Perl_Dictionary_File       = g:Perl_PluginDir.'/perl-support/wordlists/perl.list'
+	let g:Perl_Dictionary_File = g:Perl_PluginDir.'/perl-support/wordlists/perl.list'
 endif
-"
-"
-"  Modul global variables (with default values) which can be overridden.     {{{1
-"
+
+"-------------------------------------------------------------------------------
+" User configurable options   {{{3
+"-------------------------------------------------------------------------------
+
 let s:Perl_LoadMenus             = 'yes'        " display the menus ?
-let s:Perl_TemplateOverriddenMsg = 'no'
-let s:Perl_Ctrl_j								 = 'on'
-"
+let s:Perl_Ctrl_j                = 'yes'
+let s:Perl_Ctrl_d                = 'yes'
+
 let s:Perl_TimestampFormat       = '%Y%m%d.%H%M%S'
 
 let s:Perl_PerlModuleList        = g:Perl_PluginDir.'/perl-support/modules/perl-modules.list'
-let s:Perl_XtermDefaults         = "-fa courier -fs 12 -geometry 80x24"
 let s:Perl_Debugger              = "perl"
 let s:Perl_ProfilerTimestamp     = "no"
 let s:Perl_LineEndCommColDefault = 49
@@ -198,79 +356,96 @@ let s:Perl_PerlcriticSeverity    = 3
 let s:Perl_PerlcriticVerbosity   = 5
 let s:Perl_Printheader           = "%<%f%h%m%<  %=%{strftime('%x %X')}     Page %N"
 let s:Perl_GuiSnippetBrowser     = 'gui'										" gui / commandline
-let s:Perl_GuiTemplateBrowser    = 'gui'										" gui / explorer / commandline
 let s:Perl_CreateMenusDelayed    = 'yes'
 let s:Perl_DirectRun             = 'no'
-"
+
 let s:Perl_InsertFileHeader			   = 'yes'
 let s:Perl_Wrapper                 = g:Perl_PluginDir.'/perl-support/scripts/wrapper.sh'
 let s:Perl_PerlModuleListGenerator = g:Perl_PluginDir.'/perl-support/scripts/pmdesc3.pl'
 let s:Perl_PerltidyBackup			     = "no"
 "
-call s:perl_SetGlobalVariable ( 'Perl_MapLeader', '' )
+call s:ApplyDefaultSetting ( 'Perl_MapLeader', '' )
 let s:Perl_RootMenu								= '&Perl'
 "
+let s:Perl_AdditionalTemplates    = mmtemplates#config#GetFt ( 'perl' )
 let s:Perl_UseToolbox             = 'yes'
-call s:perl_SetGlobalVariable ( 'Perl_UseTool_make',    'yes' )
-"
-"------------------------------------------------------------------------------
-"
-"  Look for global variables (if any), to override the defaults.
-"
-call s:perl_SetLocalVariable('Perl_Perl                   ')
-call s:perl_SetLocalVariable('Perl_DirectRun              ')
-call s:perl_SetLocalVariable('Perl_InsertFileHeader       ')
-call s:perl_SetLocalVariable('Perl_CreateMenusDelayed     ')
-call s:perl_SetLocalVariable('Perl_Ctrl_j                 ')
-call s:perl_SetLocalVariable('Perl_Debugger               ')
-call s:perl_SetLocalVariable('Perl_GlobalTemplateFile     ')
-call s:perl_SetLocalVariable('Perl_LocalTemplateFile      ')
-call s:perl_SetLocalVariable('Perl_GuiSnippetBrowser      ')
-call s:perl_SetLocalVariable('Perl_GuiTemplateBrowser     ')
-call s:perl_SetLocalVariable('Perl_LineEndCommColDefault  ')
-call s:perl_SetLocalVariable('Perl_LoadMenus              ')
-call s:perl_SetLocalVariable('Perl_NYTProf_browser        ')
-call s:perl_SetLocalVariable('Perl_NYTProf_html           ')
-call s:perl_SetLocalVariable('Perl_PerlcriticOptions      ')
-call s:perl_SetLocalVariable('Perl_PerlcriticSeverity     ')
-call s:perl_SetLocalVariable('Perl_PerlcriticVerbosity    ')
-call s:perl_SetLocalVariable('Perl_PerlModuleList         ')
-call s:perl_SetLocalVariable('Perl_PerlModuleListGenerator')
-call s:perl_SetLocalVariable('Perl_PerltidyBackup         ')
-call s:perl_SetLocalVariable('Perl_PodcheckerWarnings     ')
-call s:perl_SetLocalVariable('Perl_Printheader            ')
-call s:perl_SetLocalVariable('Perl_ProfilerTimestamp      ')
-call s:perl_SetLocalVariable('Perl_TemplateOverriddenMsg  ')
-call s:perl_SetLocalVariable('Perl_TimestampFormat        ')
-call s:perl_SetLocalVariable('Perl_UseToolbox             ')
-call s:perl_SetLocalVariable('Perl_XtermDefaults          ')
-"
-let s:Perl_Perl_is_executable	= executable(s:Perl_Perl)
-"
-" set default geometry if not specified
-"
-if match( s:Perl_XtermDefaults, "-geometry\\s\\+\\d\\+x\\d\\+" ) < 0
-  let s:Perl_XtermDefaults  = s:Perl_XtermDefaults." -geometry 80x24"
+call s:ApplyDefaultSetting ( 'Perl_UseTool_make',    'yes' )
+
+"-------------------------------------------------------------------------------
+" Get user configuration   {{{3
+"-------------------------------------------------------------------------------
+
+call s:GetGlobalSetting('Perl_Executable','Perl_Perl')
+call s:GetGlobalSetting('Perl_Executable')
+call s:GetGlobalSetting('Perl_DirectRun')
+call s:GetGlobalSetting('Perl_InsertFileHeader')
+call s:GetGlobalSetting('Perl_CreateMenusDelayed')
+call s:GetGlobalSetting('Perl_Ctrl_j')
+call s:GetGlobalSetting('Perl_Ctrl_d')
+call s:GetGlobalSetting('Perl_Debugger')
+call s:GetGlobalSetting('Perl_GlobalTemplateFile')
+call s:GetGlobalSetting('Perl_LocalTemplateFile')
+call s:GetGlobalSetting('Perl_CustomTemplateFile')
+call s:GetGlobalSetting('Perl_GuiSnippetBrowser')
+call s:GetGlobalSetting('Perl_LineEndCommColDefault')
+call s:GetGlobalSetting('Perl_LoadMenus')
+call s:GetGlobalSetting('Perl_NYTProf_browser')
+call s:GetGlobalSetting('Perl_NYTProf_html')
+call s:GetGlobalSetting('Perl_PerlcriticOptions')
+call s:GetGlobalSetting('Perl_PerlcriticSeverity')
+call s:GetGlobalSetting('Perl_PerlcriticVerbosity')
+call s:GetGlobalSetting('Perl_PerlModuleList')
+call s:GetGlobalSetting('Perl_PerlModuleListGenerator')
+call s:GetGlobalSetting('Perl_PerltidyBackup')
+call s:GetGlobalSetting('Perl_PodcheckerWarnings')
+call s:GetGlobalSetting('Perl_Printheader')
+call s:GetGlobalSetting('Perl_ProfilerTimestamp')
+call s:GetGlobalSetting('Perl_TimestampFormat')
+call s:GetGlobalSetting('Perl_UseToolbox')
+
+" initialize global variables, if they do not already exist
+
+call s:ApplyDefaultSetting( "Perl_OutputGvim",'vim' )
+call s:ApplyDefaultSetting( "Perl_PerlRegexSubstitution",'$~' )
+
+"-------------------------------------------------------------------------------
+" Xterm   {{{3
+"-------------------------------------------------------------------------------
+
+let s:Xterm_Executable   = 'xterm'
+let s:Perl_XtermDefaults = '-fa courier -fs 12 -geometry 80x24'
+
+" check 'g:Perl_XtermDefaults' for backwards compatibility
+if ! exists ( 'g:Xterm_Options' )
+	call s:GetGlobalSetting ( 'Perl_XtermDefaults' )
+	" set default geometry if not specified
+	if match( s:Perl_XtermDefaults, "-geometry\\s\\+\\d\\+x\\d\\+" ) < 0
+		let s:Perl_XtermDefaults  = s:Perl_XtermDefaults." -geometry 80x24"
+	endif
 endif
-"
-" Flags for perldoc
-"
+
+call s:GetGlobalSetting ( 'Xterm_Executable' )
+call s:ApplyDefaultSetting ( 'Xterm_Options', s:Perl_XtermDefaults )
+
+"-------------------------------------------------------------------------------
+" Control variables (not user configurable)   {{{3
+"-------------------------------------------------------------------------------
+
+" flags for perldoc
 if has("gui_running")
   let s:Perl_perldoc_flags  = ""
 else
-  " Display docs using plain text converter.
+  " display docs using plain text converter
   let s:Perl_perldoc_flags  = "-otext"
 endif
-"
+
 " escape the printheader
-"
-let s:Perl_Printheader  					= escape( s:Perl_Printheader, ' %' )
-let s:Perl_PerlExecutableVersion	= ''
-"
-"------------------------------------------------------------------------------
-"  Control variables (not user configurable)
-"------------------------------------------------------------------------------
-"
+let s:Perl_Printheader = escape( s:Perl_Printheader, ' %' )
+
+" Perl executable and interface version
+let s:Perl_Perl_is_executable = executable(s:Perl_Executable)
+let s:Perl_InterfaceVersion   = ''
+
 let s:Perl_MenuVisible 						= 'no'
 let s:Perl_TemplateJumpTarget 		= ''
 
@@ -281,30 +456,13 @@ let s:Perl_saved_global_option		= {}
 "
 let s:PCseverityName	= [ "DUMMY", "brutal", "cruel", "harsh", "stern", "gentle" ]
 let s:PCverbosityName	= [ '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11' ]
-"
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_Input     {{{1
-"   DESCRIPTION:  Input after a highlighted prompt
-"    PARAMETERS:  prompt - prompt
-"                 text   - default reply
-"                 ...    - completion (optional)
-"       RETURNS:
-"===============================================================================
-function! Perl_Input ( prompt, text, ... )
-	echohl Search																					" highlight prompt
-	call inputsave()																			" preserve typeahead
-	if a:0 == 0 || empty(a:1)
-		let retval	=input( a:prompt, a:text )
-	else
-		let retval	=input( a:prompt, a:text, a:1 )
-	endif
-	call inputrestore()																		" restore typeahead
-	echohl None																						" reset highlighting
-	let retval  = substitute( retval, '^\s\+', "", "" )		" remove leading whitespaces
-	let retval  = substitute( retval, '\s\+$', "", "" )		" remove trailing whitespaces
-	return retval
-endfunction    " ----------  end of function Perl_Input ----------
-"
+
+" }}}3
+"-------------------------------------------------------------------------------
+
+" }}}2
+"-------------------------------------------------------------------------------
+
 "------------------------------------------------------------------------------
 "  Perl_SaveGlobalOption    {{{1
 "  param 1 : option name
@@ -336,7 +494,7 @@ function! Perl_GetLineEndCommCol ()
   if actcol+1 == virtcol("$")
     let b:Perl_LineEndCommentColumn = ''
 		while match( b:Perl_LineEndCommentColumn, '^\s*\d\+\s*$' ) < 0
-			let b:Perl_LineEndCommentColumn = Perl_Input( 'start line-end comment at virtual column : ', actcol, '' )
+			let b:Perl_LineEndCommentColumn = s:UserInput( 'start line-end comment at virtual column : ', actcol, '' )
 		endwhile
   else
     let b:Perl_LineEndCommentColumn = virtcol(".")
@@ -696,31 +854,34 @@ function! Perl_CodeSnippet(mode)
     echohl None
   endif
 endfunction   " ---------- end of function  Perl_CodeSnippet  ----------
+
+"-------------------------------------------------------------------------------
+" s:PerlDoc : Look up help.   {{{1
 "
-"------------------------------------------------------------------------------
-"  Perl-Run : Perl_perldoc - lookup word under the cursor or ask
-"------------------------------------------------------------------------------
-"
+" Parameters:
+"   item - get help for this item (string, optional)
+" Returns:
+"   -
+"-------------------------------------------------------------------------------
+
 let s:Perl_PerldocBufferName       = "PERLDOC"
 let s:Perl_PerldocHelpBufferNumber = -1
 let s:Perl_PerldocModulelistBuffer = -1
 let s:Perl_PerldocSearchWord       = ""
 let s:Perl_PerldocTry              = "module"
-"
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_perldoc     {{{1
-"   DESCRIPTION:  Perl_perldoc - lookup word under the cursor or ask
-"===============================================================================
-function! Perl_perldoc()
 
-  if( expand("%:p") == s:Perl_PerlModuleList )
+function! s:PerlDoc( item )
+
+	if a:item != ''
+		let item = a:item
+	elseif( expand("%:p") == s:Perl_PerlModuleList )
     normal! 0
     let item=expand("<cWORD>")        			" WORD under the cursor
   else
 		let cuc		= getline(".")[col(".") - 1]	" character under the cursor
     let item	= expand("<cword>")       		" word under the cursor
 		if empty(item) || match( item, cuc ) == -1
-			let item=Perl_Input("perldoc - module, function or FAQ keyword : ", "", '')
+			let item = s:UserInput("perldoc - module, function or FAQ keyword : ", '', '')
 		endif
   endif
 
@@ -746,7 +907,9 @@ function! Perl_perldoc()
       setlocal bufhidden=delete
       setlocal syntax=OFF
     endif
-    "
+
+		let error_list = []
+
     " search order:  library module --> builtin function --> FAQ keyword
     "
     let delete_perldoc_errors = ""
@@ -755,9 +918,9 @@ function! Perl_perldoc()
       let delete_perldoc_errors = " 2>/dev/null"
     endif
     setlocal  modifiable
-    "
-    " controll repeated search
-    "
+
+		" control repeated search
+
     if item == s:Perl_PerldocSearchWord
       " last item : search ring :
       if s:Perl_PerldocTry == 'module'
@@ -781,8 +944,10 @@ function! Perl_perldoc()
       let command=":%!perldoc  ".s:Perl_perldoc_flags." ".item.delete_perldoc_errors
       silent exe command
       if v:shell_error != 0
-        redraw!
-        let s:Perl_PerldocTry         = 'function'
+				let s:Perl_PerldocTry = 'function'
+				if empty ( error_list) || error_list[-1] != getline ( 1 )
+					let error_list += getline ( 1, '$' )
+				endif
       endif
       if s:MSWIN
 				call s:perl_RemoveSpecialCharacters()
@@ -794,8 +959,10 @@ function! Perl_perldoc()
       " -otext has to be ahead of -f and -q
       silent exe ":%!perldoc ".s:Perl_perldoc_flags." -f ".item.delete_perldoc_errors
       if v:shell_error != 0
-        redraw!
-        let s:Perl_PerldocTry         = 'faq'
+				let s:Perl_PerldocTry = 'faq'
+				if empty ( error_list) || error_list[-1] != getline ( 1 )
+					let error_list += getline ( 1, '$' )
+				endif
       endif
     endif
     "
@@ -803,20 +970,26 @@ function! Perl_perldoc()
     if s:Perl_PerldocTry == 'faq'
       silent exe ":%!perldoc ".s:Perl_perldoc_flags." -q ".item.delete_perldoc_errors
       if v:shell_error != 0
-        redraw!
-        let s:Perl_PerldocTry         = 'error'
+				let s:Perl_PerldocTry = 'error'
+				if empty ( error_list) || error_list[-1] != getline ( 1 )
+					let error_list += getline ( 1, '$' )
+				endif
       endif
     endif
     "
     " no documentation found
     if s:Perl_PerldocTry == 'error'
-      redraw!
-      let zz=   "No documentation found for perl module, perl function or perl FAQ keyword\n"
-      let zz=zz."  '".item."'  "
-      silent put! =zz
-      normal!  2jdd$
-      let s:Perl_PerldocTry         = 'module'
-      let s:Perl_PerldocSearchWord  = ""
+			" delete into black hole register "_
+			normal! gg"_dG
+			let zz = "No documentation found for perl module, perl function or perl FAQ keyword\n"
+						\ ."  '".item."'\n\n"
+						\ ."perldoc reports:\n  "
+						\ .join( error_list, "\n  " )
+			silent put! = zz
+			" delete into black hole register "_
+			normal! G"_dd
+			let s:Perl_PerldocTry        = 'module'
+			let s:Perl_PerldocSearchWord = ""
     endif
     if s:UNIX
       " remove windows line ends
@@ -826,15 +999,14 @@ function! Perl_perldoc()
     redraw!
 		" highlight the headlines
 		:match Search '^\S.*$'
-		" ------------
-	"
-	" ---------- Add ':' to the keyword characters -------------------------------
-	"            Tokens like 'File::Find' are recognized as one keyword
-	setlocal iskeyword+=:
- 		 noremap   <buffer>  <silent>  <S-F1>             :call Perl_perldoc()<CR>
- 		inoremap   <buffer>  <silent>  <S-F1>        <C-C>:call Perl_perldoc()<CR>
+		"
+		" ---------- Add ':' to the keyword characters -------------------------------
+		"            Tokens like 'File::Find' are recognized as one keyword
+		setlocal iskeyword+=:
+		 noremap   <buffer>  <silent>  <S-F1>             :call <SID>PerlDoc("")<CR>
+		inoremap   <buffer>  <silent>  <S-F1>        <C-C>:call <SID>PerlDoc("")<CR>
   endif
-endfunction   " ---------- end of function  Perl_perldoc  ----------
+endfunction   " ---------- end of function  s:PerlDoc  ----------
 "
 "===  FUNCTION  ================================================================
 "          NAME:  Perl_RemoveSpecialCharacters     {{{1
@@ -877,8 +1049,8 @@ function! Perl_perldoc_show_module_list()
     setlocal nomodifiable
     setlocal filetype=perl
     setlocal syntax=none
- 		 noremap   <buffer>  <silent>  <S-F1>             :call Perl_perldoc()<CR>
- 		inoremap   <buffer>  <silent>  <S-F1>        <C-C>:call Perl_perldoc()<CR>
+		 noremap   <buffer>  <silent>  <S-F1>             :call <SID>PerlDoc("")<CR>
+		inoremap   <buffer>  <silent>  <S-F1>        <C-C>:call <SID>PerlDoc("")<CR>
   endif
   normal! gg
   redraw!
@@ -905,11 +1077,11 @@ function! Perl_perldoc_generate_module_list()
   echohl Search
   echo " ... generating Perl module list ... "
   if  s:MSWIN
-    silent exe ":!".s:Perl_Perl." ".fnameescape(s:Perl_PerlModuleListGenerator)." > ".shellescape(s:Perl_PerlModuleList)
+    silent exe ":!".s:Perl_Executable." ".fnameescape(s:Perl_PerlModuleListGenerator)." > ".shellescape(s:Perl_PerlModuleList)
     silent exe ":!sort ".fnameescape(s:Perl_PerlModuleList)." /O ".fnameescape(s:Perl_PerlModuleList)
   else
 		" direct STDOUT and STDERR to the module list file :
-    silent exe ":!".s:Perl_Perl." ".shellescape(s:Perl_PerlModuleListGenerator)." -s &> ".s:Perl_PerlModuleList
+    silent exe ":!".s:Perl_Executable." ".shellescape(s:Perl_PerlModuleListGenerator)." -s &> ".s:Perl_PerlModuleList
   endif
 	redraw!
   echo " DONE "
@@ -922,75 +1094,113 @@ endfunction   " ---------- end of function  Perl_perldoc_generate_module_list  -
 "    PARAMETERS:  -
 "       RETURNS:
 "===============================================================================
-function! Perl_Settings ()
-  let txt =     "  Perl-Support settings\n\n"
-  let txt = txt.'  code snippet directory  :  "'.g:Perl_CodeSnippets."\"\n"
-	let txt = txt.'                   author :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|AUTHOR|'    )."\"\n"
-	let txt = txt.'                authorref :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|AUTHORREF|' )."\"\n"
-	let txt = txt.'         copyright holder :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|COPYRIGHT|' )."\"\n"
-	let txt = txt.'                    email :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|EMAIL|'     )."\"\n"
-	let txt = txt.'             organization :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|ORGANIZATION|'   )."\"\n"
- 	let txt = txt.'           template style :  "'.mmtemplates#core#Resource ( g:Perl_Templates, "style" )[0]."\"\n"
-	let txt = txt.'      plugin installation :  "'.g:Perl_Installation."\"\n"
-	" ----- template files  ------------------------
-	if g:Perl_Installation == 'system'
-		let txt = txt.'     global template file :  "'.s:Perl_GlobalTemplateFile."\"\n"
-		if filereadable( s:Perl_LocalTemplateFile )
-			let txt = txt.'      local template file :  '.s:Perl_LocalTemplateFile."\n"
-		endif
+function! Perl_Settings ( verbose )
+
+	if     s:MSWIN | let sys_name = 'Windows'
+	elseif s:UNIX  | let sys_name = 'UN*X'
+	else           | let sys_name = 'unknown' | endif
+
+	call s:CheckPerltidy ()
+	let perl_exe_status = s:Perl_Perl_is_executable ? '' : ' (not executable)'
+	let perltidy_status = s:Perl_perltidy_module_executable == 'yes' ? '' : ' ('.s:perltidy_short_message.')'
+
+  let txt = " Perl-Support settings\n\n"
+	" template settings: macros, style, ...
+	if exists ( 'g:Perl_Templates' )
+		let txt .= '                   author :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|AUTHOR|'       )."\"\n"
+		let txt .= '                authorref :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|AUTHORREF|'    )."\"\n"
+		let txt .= '                    email :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|EMAIL|'        )."\"\n"
+		let txt .= '             organization :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|ORGANIZATION|' )."\"\n"
+		let txt .= '         copyright holder :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|COPYRIGHT|'    )."\"\n"
+		let txt .= '                  license :  "'.mmtemplates#core#ExpandText( g:Perl_Templates, '|LICENSE|'      )."\"\n"
+		let txt .= '           template style :  "'.mmtemplates#core#Resource ( g:Perl_Templates, "style" )[0]."\"\n\n"
 	else
-		let txt = txt.'      local template file :  '.s:Perl_LocalTemplateFile."\n"
+		let txt .= "                templates :  -not loaded-\n\n"
 	endif
-	" ----- xterm ------------------------
-	if	!s:MSWIN
-		let txt = txt.'           xterm defaults :  '.s:Perl_XtermDefaults."\n"
-	endif
-	" ----- dictionaries ------------------------
-  if !empty(g:Perl_Dictionary_File)
-		let ausgabe= &dictionary
-    let ausgabe = substitute( ausgabe, ",", ",\n                          + ", "g" )
-    let txt     = txt."       dictionary file(s) :  ".ausgabe."\n"
-  endif
-  let txt = txt."    current output dest.  :  ".g:Perl_OutputGvim."\n"
-  let txt = txt."              perlcritic  :  perlcritic -severity ".s:Perl_PerlcriticSeverity
-				\				.' ['.s:PCseverityName[s:Perl_PerlcriticSeverity].']'
-				\				."  -verbosity ".s:Perl_PerlcriticVerbosity
-				\				."  ".s:Perl_PerlcriticOptions."\n"
-	if !empty(s:Perl_PerlExecutableVersion)
-		let txt = txt."  Perl interface version  :  ".s:Perl_PerlExecutableVersion."\n"
-	endif
-	" ----- toolbox -----------------------------
+	" plug-in installation
+	let txt .= '      plugin installation :  '.g:Perl_Installation.' on '.sys_name."\n"
+	" toolbox
 	if s:Perl_UseToolbox == 'yes'
 		let toollist = mmtoolbox#tools#GetList ( s:Perl_Toolbox )
 		if empty ( toollist )
-			let txt .= "                  toolbox :  -no tools-\n"
+			let txt .= "            using toolbox :  -no tools-\n"
 		else
 			let sep  = "\n"."                             "
-			let txt .=      "                  toolbox :  "
+			let txt .=      "            using toolbox :  "
 						\ .join ( toollist, sep )."\n"
 		endif
 	endif
-  let txt = txt."\n"
-  let txt = txt."    Additional hot keys\n\n"
-  let txt = txt."                Shift-F1  :  read perldoc (for word under cursor)\n"
-  let txt = txt."                      F9  :  start a debugger (".s:Perl_Debugger.")\n"
-  let txt = txt."                  Alt-F9  :  run syntax check          \n"
-  let txt = txt."                 Ctrl-F9  :  run script                \n"
-  let txt = txt."                Shift-F9  :  set command line arguments\n"
-  let txt = txt."_________________________________________________________________________\n"
-  let txt = txt."  Perl-Support, Version ".g:Perl_PluginVersion." / Dr.-Ing. Fritz Mehner / mehner.fritz@fh-swf.de\n\n"
-  echo txt
+	let txt .= "\n"
+	" templates, snippets
+	if exists ( 'g:Perl_Templates' )
+		let [ templist, msg ] = mmtemplates#core#Resource ( g:Perl_Templates, 'template_list' )
+		let sep  = "\n"."                             "
+		let txt .=      "           template files :  "
+					\ .join ( templist, sep )."\n"
+	else
+		let txt .= "           template files :  -not loaded-\n"
+	endif
+	let txt .=
+				\  '       code snippets dir. :  '.s:Perl_CodeSnippets."\n"
+	" ----- dictionaries ------------------------
+  if !empty(g:Perl_Dictionary_File)
+		let ausgabe= &dictionary
+    let ausgabe = substitute( ausgabe, ",", ",\n                             + ", "g" )
+    let txt     = txt."       dictionary file(s) :  ".ausgabe."\n"
+  endif
+	" ----- map leader, menus, file headers -----
+	if a:verbose >= 1
+		let	txt .= "\n"
+					\ .'                mapleader :  "'.g:Perl_MapLeader."\"\n"
+					\ .'     load menus / delayed :  "'.s:Perl_LoadMenus.'" / "'.s:Perl_CreateMenusDelayed."\"\n"
+					\ .'       insert file header :  "'.s:Perl_InsertFileHeader."\"\n"
+	endif
+	let txt .= "\n"
+	" ----- perlcritic --------------------------
+	let txt .= "         perl interpreter :  ".s:Perl_Executable.perl_exe_status."\n"
+	if executable("perlcritic")
+		let txt .= "               perlcritic :  perlcritic -severity ".s:Perl_PerlcriticSeverity
+					\ .' ['.s:PCseverityName[s:Perl_PerlcriticSeverity].']'
+					\ ."  -verbosity ".s:Perl_PerlcriticVerbosity
+					\ ."  ".s:Perl_PerlcriticOptions."\n"
+	else
+		let txt .= "               perlcritic :  perlcritic (not executable)\n"
+	endif
+	let txt .= "                 perltidy :  perltidy".perltidy_status."\n"
+	if !empty(s:Perl_InterfaceVersion)
+		let txt = txt."  Perl interface version  :  ".s:Perl_InterfaceVersion."\n"
+	endif
+	" ----- output ------------------------------
+	if a:verbose >= 1
+		let txt = txt."               direct run :  ".s:Perl_DirectRun."\n"
+		let txt = txt."            output method :  ".g:Perl_OutputGvim."\n"
+	endif
+	if !s:MSWIN && a:verbose >= 1
+		let txt = txt.'         xterm executable :  '.s:Xterm_Executable."\n"
+		let txt = txt.'            xterm options :  '.g:Xterm_Options."\n"
+	endif
+	let txt = txt."________________________________________________________________________________\n"
+	let txt = txt."  Perl-Support, Version ".g:Perl_PluginVersion." / Wolfgang Mehner / wolfgang-mehner@web.de\n\n"
+
+	if a:verbose == 2
+		split PerlSupport_Settings.txt
+		put = txt
+	else
+		echo txt
+	endif
 endfunction   " ---------- end of function  Perl_Settings  ----------
+
+"-------------------------------------------------------------------------------
+" s:SyntaxCheck : Run the syntax checker.   {{{1
 "
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_SyntaxCheck     {{{1
-"   DESCRIPTION:  syntax check
-"    PARAMETERS:  -
-"       RETURNS:
-"===============================================================================
-function! Perl_SyntaxCheck ()
+" Parameters:
+" Returns:
+"   -
+"-------------------------------------------------------------------------------
+
+function! s:SyntaxCheck ()
  
-	if !Perl_Check_Interpreter()
+	if !s:CheckInterpreter()
 		return
 	endif
   
@@ -1006,7 +1216,7 @@ function! Perl_SyntaxCheck ()
 	"
 	" Errorformat from compiler/perl.vim (VIM distribution).
 	"
-	exe ':set makeprg='.s:Perl_Perl.'\ -cW'
+	exe ':set makeprg='.s:Perl_Executable.'\ -cW'
 	exe ':set errorformat=
 				\%-G%.%#had\ compilation\ errors.,
 				\%-G%.%#syntax\ OK,
@@ -1031,8 +1241,8 @@ function! Perl_SyntaxCheck ()
     setlocal wrap
     setlocal linebreak
   endif
-endfunction   " ---------- end of function  Perl_SyntaxCheck  ----------
-"
+endfunction   " ---------- end of function  s:SyntaxCheck  ----------
+
 "===  FUNCTION  ================================================================
 "          NAME:  Perl_Toggle_Gvim_Xterm     {{{1
 "   DESCRIPTION:  toggle output destination (vim/buffer/xterm)
@@ -1083,32 +1293,40 @@ endfunction		" ---------- end of function  Perl_ScriptCmdLineArguments  --------
 function! Perl_PerlCmdLineArguments ( ... )
 	let	b:Perl_Switches	= join( a:000 )
 endfunction    " ----------  end of function Perl_PerlCmdLineArguments ----------
+
+"-------------------------------------------------------------------------------
+" s:CheckInterpreter : Check perl executable.   {{{1
 "
-let s:Perl_OutputBufferName   = "Perl-Output"
-let s:Perl_OutputBufferNumber = -1
-"
-"------------------------------------------------------------------------------
-"  Check if perl interpreter is executable       {{{1
-"------------------------------------------------------------------------------
-function! Perl_Check_Interpreter ()
+" Parameters:
+" Returns:
+"   is_executable - true, if perl is executable (boolean)
+"-------------------------------------------------------------------------------
+
+function! s:CheckInterpreter ()
 	if !s:Perl_Perl_is_executable
 		echohl WarningMsg
-		echomsg '(possibly default) Perl interpreter "'.s:Perl_Perl.'" not executable'
+		echomsg '(possibly default) Perl interpreter "'.s:Perl_Executable.'" not executable'
 		echohl None
 		return 0
 	endif
 	return 1
-endfunction    " ----------  end of function Perl_Check_Interpreter  ----------
+endfunction    " ----------  end of function s:CheckInterpreter  ----------
 
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_Run     {{{1
-"   DESCRIPTION:  run the current buffer
-"    PARAMETERS:  -
-"       RETURNS:
-"===============================================================================
-function! Perl_Run ()
+"-------------------------------------------------------------------------------
+" s:Run : Run the current buffer.   {{{1
+"
+" Parameters:
+"   args - command-line arguments (string)
+" Returns:
+"   -
+"-------------------------------------------------------------------------------
+
+let s:Perl_OutputBufferName   = "Perl-Output"
+let s:Perl_OutputBufferNumber = -1
+
+function! s:Run ( args )
   
-	if !Perl_Check_Interpreter()
+	if !s:CheckInterpreter()
 		return
 	endif
 
@@ -1120,25 +1338,32 @@ function! Perl_Run ()
   if fnamemodify( s:Perl_PerlModuleList, ":p:t" ) == buffername || s:Perl_PerldocBufferName == buffername
     return
   endif
-  "
+
   let l:currentbuffernr = bufnr("%")
-  let l:arguments       = exists("b:Perl_CmdLineArgs") ? " ".b:Perl_CmdLineArgs : ""
   let l:switches        = exists("b:Perl_Switches") ? b:Perl_Switches.' ' : ""
   let l:currentbuffer   = bufname("%")
 	let l:fullname				= expand("%:p")
-  "
-  silent exe ":update"
-  silent exe ":cclose"
-  "
+
+	if a:args != ''
+		let args_script = a:args
+	elseif exists("b:Perl_CmdLineArgs")
+		let args_script = b:Perl_CmdLineArgs
+	else
+		let args_script = ''
+	endif
+
+	silent exe 'update'
+	silent exe 'cclose'
+
   "------------------------------------------------------------------------------
   "  run : run from the vim command line
   "------------------------------------------------------------------------------
 	if g:Perl_OutputGvim == "vim"
 		"
 		if executable(l:fullname) && s:Perl_DirectRun == 'yes'
-			exe "!".shellescape(l:fullname).l:arguments
+			exe "!".shellescape(l:fullname).' '.args_script
 		else
-			exe '!'.s:Perl_Perl.' '.l:switches.shellescape(l:fullname).l:arguments
+			exe '!'.s:Perl_Executable.' '.l:switches.shellescape(l:fullname).' '.args_script
 		endif
 		"
 	endif
@@ -1174,9 +1399,9 @@ function! Perl_Run ()
       silent exe ":update"
 		"
 		if executable(l:fullname) && s:Perl_DirectRun == 'yes'
-			exe "%!".shellescape(l:fullname).l:arguments
+			exe "%!".shellescape(l:fullname).' '.args_script
 		else
-			exe '%!'.s:Perl_Perl.' '.l:switches.shellescape(l:fullname).l:arguments
+			exe '%!'.s:Perl_Executable.' '.l:switches.shellescape(l:fullname).' '.args_script
 		endif
 		"
       setlocal  nomodifiable
@@ -1195,89 +1420,97 @@ function! Perl_Run ()
 		"
 		if  s:MSWIN
 			" MSWIN : same as "vim"
-			exe '!'.s:Perl_Perl.' '.l:switches.shellescape(l:fullname).l:arguments
+			exe '!'.s:Perl_Executable.' '.l:switches.shellescape(l:fullname).' '.args_script
 		else
 			" Linux
 			if executable(l:fullname) == 1 && s:Perl_DirectRun == 'yes'
-				silent exe '!xterm -title '.shellescape(l:fullname).' '.s:Perl_XtermDefaults.' -e '.s:Perl_Wrapper.' '.shellescape(l:fullname).l:arguments
+				silent exe '!'.s:Xterm_Executable.' -title '.shellescape(l:fullname).' '.g:Xterm_Options.' -e '.s:Perl_Wrapper.' '.shellescape(l:fullname).' '.args_script
 			else
-				silent exe '!xterm -title '.shellescape(l:fullname).' '.s:Perl_XtermDefaults.' -e '.s:Perl_Wrapper.' '.s:Perl_Perl.' '.l:switches.shellescape(l:fullname).l:arguments
+				silent exe '!'.s:Xterm_Executable.' -title '.shellescape(l:fullname).' '.g:Xterm_Options.' -e '.s:Perl_Wrapper.' '.s:Perl_Executable.' '.l:switches.shellescape(l:fullname).' '.args_script
 			endif
 			:redraw!
 		endif
 		"
 	endif
   "
-endfunction    " ----------  end of function Perl_Run  ----------
-"
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_Debugger     {{{1
-"   DESCRIPTION:  start debugger
-"    PARAMETERS:  -
-"       RETURNS:
-"===============================================================================
-function! Perl_Debugger ()
-  "
-  silent exe  ":update"
-  let l:arguments 	= exists("b:Perl_CmdLineArgs") ? " ".b:Perl_CmdLineArgs : ""
-  let l:switches    = exists("b:Perl_Switches") ? b:Perl_Switches.' ' : ""
-  let filename      = expand("%:p")
-  "
-  if  s:MSWIN
-    let l:arguments = substitute( l:arguments, '^\s\+', ' ', '' )
-    let l:arguments = substitute( l:arguments, '\s\+', "\" \"", 'g')
-		let l:switches  = substitute( l:switches,  '^\s\+', ' ', '' )
-		let l:switches  = substitute( l:switches,  '\s\+', "\" \"", 'g')
-  endif
-  "
-  " debugger is ' perl -d ... '
-  "
-  if s:Perl_Debugger == "perl"
+endfunction    " ----------  end of function s:Run  ----------
 
-		if !Perl_Check_Interpreter()
+"-------------------------------------------------------------------------------
+" s:Debugger : Start a debugger.   {{{1
+"
+" Parameters:
+"   args - command-line arguments (string)
+" Returns:
+"   -
+"-------------------------------------------------------------------------------
+
+function! s:Debugger ( args )
+
+	silent exe 'update'
+	let args_interp = exists("b:Perl_Switches") ? b:Perl_Switches.' ' : ""
+	let filename    = expand("%:p")
+
+	if a:args != ''
+		let args_script = a:args
+	elseif exists("b:Perl_CmdLineArgs")
+		let args_script = b:Perl_CmdLineArgs
+	else
+		let args_script = ''
+	endif
+
+	" :TODO:25.06.2019 19:49:WM: proper shell escaping
+	if s:MSWIN
+		let args_script = substitute( args_script, '^\s\+', ' ', '' )
+		let args_script = substitute( args_script, '\s\+', "\" \"", 'g')
+		let args_interp = substitute( args_interp,  '^\s\+', ' ', '' )
+		let args_interp = substitute( args_interp,  '\s\+', "\" \"", 'g')
+	endif
+
+	" debugger is ' perl -d ... '
+	if s:Perl_Debugger == "perl"
+
+		if !s:CheckInterpreter()
 			return
 		endif
-    if  s:MSWIN
-      exe '!'. s:Perl_Perl .' -d '.shellescape( filename.l:arguments )
-    else
-      if has("gui_running") || &term == "xterm"
-     	 	silent exe "!xterm ".s:Perl_XtermDefaults.' -e ' . s:Perl_Perl . l:switches .' -d '.shellescape(filename).l:arguments.' &'
-      else
-        silent exe '!clear; ' .s:Perl_Perl. l:switches . ' -d '.shellescape(filename).l:arguments
-      endif
-    endif
-  endif
-  "
-  if v:windowid != 0
-    "
-    " grapical debugger is 'ptkdb', uses a PerlTk interface
-    "
-    if s:Perl_Debugger == "ptkdb"
-      if  s:MSWIN
-				exe '!perl -d:ptkdb "'.filename.l:arguments.'"'
-      else
-        silent exe '!perl -d:ptkdb  '.shellescape(filename).l:arguments.' &'
-      endif
-    endif
-    "
-    " debugger is 'ddd'  (not available for MS Windows); graphical front-end for GDB
-    "
-    if s:Perl_Debugger == "ddd" && !s:MSWIN
-      if !executable("ddd")
-        echohl WarningMsg
-        echo 'ddd does not exist or is not executable!'
-        echohl None
-        return
-      else
-        silent exe '!ddd '.shellescape(filename).l:arguments.' &'
-      endif
-    endif
-    "
-  endif
-  "
+		if s:MSWIN
+			exe '!'.s:Perl_Executable.' -d '.shellescape( filename.' '.args_script )
+		else
+			if has("gui_running") || &term == "xterm"
+				silent exe '!'.s:Xterm_Executable.' '.g:Xterm_Options.' -e ' . s:Perl_Executable.' '.args_interp .' -d '.shellescape(filename).' '.args_script.' &'
+			else
+				silent exe '!clear; ' .s:Perl_Executable.' '.args_interp.' -d '.shellescape(filename).' '.args_script
+			endif
+		endif
+	endif
+
+	if v:windowid != 0
+
+		" grapical debugger is 'ptkdb', uses a PerlTk interface
+		if s:Perl_Debugger == "ptkdb"
+			if s:MSWIN
+				exe '!perl -d:ptkdb "'.filename.' '.args_script.'"'
+			else
+				silent exe '!perl -d:ptkdb  '.shellescape(filename).' '.args_script.' &'
+			endif
+		endif
+
+		" debugger is 'ddd'  (not available for MS Windows); graphical front-end for GDB
+		if s:Perl_Debugger == "ddd" && !s:MSWIN
+			if !executable("ddd")
+				echohl WarningMsg
+				echo 'ddd does not exist or is not executable!'
+				echohl None
+				return
+			else
+				silent exe '!ddd '.shellescape(filename).' '.args_script.' &'
+			endif
+		endif
+
+	endif
+
 	redraw!
-endfunction   " ---------- end of function  Perl_Debugger  ----------
-"
+endfunction   " ---------- end of function  s:Debugger  ----------
+
 "===  FUNCTION  ================================================================
 "          NAME:  Perl_XtermSize     {{{1
 "   DESCRIPTION:  read xterm geometry
@@ -1286,15 +1519,15 @@ endfunction   " ---------- end of function  Perl_Debugger  ----------
 "===============================================================================
 function! Perl_XtermSize ()
   let regex = '-geometry\s\+\d\+x\d\+'
-  let geom  = matchstr( s:Perl_XtermDefaults, regex )
+  let geom  = matchstr( g:Xterm_Options, regex )
   let geom  = matchstr( geom, '\d\+x\d\+' )
   let geom  = substitute( geom, 'x', ' ', "" )
-  let answer= Perl_Input("   xterm size (COLUMNS LINES) : ", geom )
-  while match(answer, '^\s*\d\+\s\+\d\+\s*$' ) < 0
-    let answer= Perl_Input(" + xterm size (COLUMNS LINES) : ", geom )
-  endwhile
+	let answer = s:UserInput( "   xterm size (COLUMNS LINES) : ", geom )
+	while match(answer, '^\s*\d\+\s\+\d\+\s*$' ) < 0
+		let answer = s:UserInput( " + xterm size (COLUMNS LINES) : ", geom )
+	endwhile
   let answer  = substitute( answer, '\s\+', "x", "" )           " replace inner whitespaces
-  let s:Perl_XtermDefaults  = substitute( s:Perl_XtermDefaults, regex, "-geometry ".answer , "" )
+  let g:Xterm_Options  = substitute( g:Xterm_Options, regex, "-geometry ".answer , "" )
 endfunction   " ---------- end of function  Perl_XtermSize  ----------
 "
 "===  FUNCTION  ================================================================
@@ -1309,12 +1542,18 @@ function! Perl_MakeScriptExecutable ()
 		"
 		" not executable -> executable
 		"
-		if Perl_Input( '"'.filename.'" NOT executable. Make it executable [y/n] : ', 'y' ) == 'y'
+		if s:UserInput( '"'.filename.'" NOT executable. Make it executable [y/n] : ', 'y' ) == 'y'
 			silent exe "!chmod u+x ".shellescape(filename)
 			if v:shell_error
+				" confirmation for the user
 				echohl WarningMsg
 				echo 'Could not make "'.filename.'" executable!'
 			else
+				" reload the file, otherwise the message will not be visible
+				if &autoread && ! &l:modified
+					silent exe "edit"
+				endif
+				" confirmation for the user
 				echohl Search
 				echo 'Made "'.filename.'" executable.'
 			endif
@@ -1324,13 +1563,19 @@ function! Perl_MakeScriptExecutable ()
 		"
 		" executable -> not executable
 		"
-		if Perl_Input( '"'.filename.'" is executable. Make it NOT executable [y/n] : ', 'y' ) == 'y'
+		if s:UserInput( '"'.filename.'" is executable. Make it NOT executable [y/n] : ', 'y' ) == 'y'
 			" reset all execution bits
 			silent exe "!chmod  -x ".shellescape(filename)
 			if v:shell_error
+				" confirmation for the user
 				echohl WarningMsg
 				echo 'Could not make "'.filename.'" not executable!'
 			else
+				" reload the file, otherwise the message will not be visible
+				if &autoread && ! &l:modified
+					silent exe "edit"
+				endif
+				" confirmation for the user
 				echohl Search
 				echo 'Made "'.filename.'" not executable.'
 			endif
@@ -1418,91 +1663,45 @@ function! Perl_POD ( format )
 endfunction   " ---------- end of function  Perl_POD  ----------
 
 "===  FUNCTION  ================================================================
-"          NAME:  Perl_BrowseTemplateFiles     {{{1
-"   DESCRIPTION:  browse the template files
-"    PARAMETERS:  type - local / global
-"       RETURNS:
-"===============================================================================
-function! Perl_BrowseTemplateFiles ( type )
-	let	templatefile	= eval( 's:Perl_'.a:type.'TemplateFile' )
-	let	templatedir		= eval( 's:Perl_'.a:type.'TemplateDir' )
-	if isdirectory( templatedir )
-		if has("browse") && s:Perl_GuiTemplateBrowser == 'gui'
-			let	l:templatefile	= browse(0,"edit a template file", templatedir, "" )
-		else
-				let	l:templatefile	= ''
-			if s:Perl_GuiTemplateBrowser == 'explorer'
-				exe ':Explore '.templatedir
-			endif
-			if s:Perl_GuiTemplateBrowser == 'commandline'
-				let	l:templatefile	= input("edit a template file", templatedir, "file" )
-			endif
-		endif
-		if !empty(l:templatefile)
-			:execute "update! | split | edit ".l:templatefile
-		endif
-	else
-		echomsg "Template directory '".templatedir."' does not exist."
-	endif
-endfunction    " ----------  end of function Perl_BrowseTemplateFiles  ----------
-
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_OpenFold     {{{1
-"   DESCRIPTION:  Open fold and go to the first or last line of this fold
-"    PARAMETERS:  mode - below / start
-"       RETURNS:
-"===============================================================================
-function! Perl_OpenFold ( mode )
-	if foldclosed(".") >= 0
-		" we are on a closed  fold: get end position, open fold, jump to the
-		" last line of the previously closed fold
-		let	foldstart	= foldclosed(".")
-		let	foldend		= foldclosedend(".")
-		normal! zv
-		if a:mode == 'below'
-			exe ":".foldend
-		endif
-		if a:mode == 'start'
-			exe ":".foldstart
-		endif
-	endif
-endfunction    " ----------  end of function Perl_OpenFold  ----------
-
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_HighlightJumpTargets     {{{1
-"   DESCRIPTION:  highlight the jump targets
+"          NAME:  s:CheckPerltidy   {{{1
+"   DESCRIPTION:  check whether perltidy(1) is executable and correctly set up
 "    PARAMETERS:  -
-"       RETURNS:
+"       RETURNS:  -
 "===============================================================================
-function! Perl_HighlightJumpTargets ()
-	if s:Perl_Ctrl_j == 'on'
-		exe 'match Search /'.s:Perl_TemplateJumpTarget.'/'
-	endif
-endfunction    " ----------  end of function Perl_HighlightJumpTargets  ----------
-
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_JumpCtrlJ     {{{1
-"   DESCRIPTION:  replaces the template system function for C-j
-"    PARAMETERS:  -
-"       RETURNS:
-"===============================================================================
-function! Perl_JumpCtrlJ ()
-  let match	= search( s:Perl_TemplateJumpTarget, 'c' )
-	if match > 0
-		" remove the target
-		call setline( match, substitute( getline('.'), s:Perl_TemplateJumpTarget, '', '' ) )
-	else
-		" try to jump behind parenthesis or strings in the current line
-		if match( getline(".")[col(".") - 1], "[\]})\"'`]"  ) != 0
-			call search( "[\]})\"'`]", '', line(".") )
-		endif
-		normal! l
-	endif
-	return ''
-endfunction    " ----------  end of function Perl_JumpCtrlJ  ----------
 
 let s:Perl_perltidy_startscript_executable = 'no'
 let s:Perl_perltidy_module_executable      = 'no'
+
+let s:perltidy_long_message = ''
+let s:perltidy_short_message = ''
+
+function! s:CheckPerltidy ()
+
+  " check if perltidy start script is executable
+  if s:Perl_perltidy_startscript_executable == 'no'
+    if executable("perltidy")
+      let s:Perl_perltidy_startscript_executable  = 'yes'
+    else
+      let s:perltidy_long_message = 'perltidy does not exist or is not executable!'
+			let s:perltidy_short_message = 'not executable'
+      return
+    endif
+  endif
+
+  " check if perltidy module is executable
+  " WORKAROUND: after upgrading Perl the module will no longer be found
+  if s:Perl_perltidy_module_executable == 'no'
+    let perltidy_version = system("perltidy -v")
+    if match( perltidy_version, 'copyright\c' )      >= 0 &&
+    \  match( perltidy_version, 'Steve\s\+Hancock' ) >= 0
+      let s:Perl_perltidy_module_executable = 'yes'
+    else
+      let s:perltidy_long_message = 'The module Perl::Tidy can not be found! Please reinstall perltidy.'
+			let s:perltidy_short_message = 'module Perl::Tidy not found'
+      return
+    endif
+  endif
+endfunction    " ----------  end of function s:CheckPerltidy  ----------
 
 "===  FUNCTION  ================================================================
 "          NAME:  Perl_Perltidy     {{{1
@@ -1518,43 +1717,24 @@ function! Perl_Perltidy (mode)
 		echomsg "'".Sou."' seems not to be a Perl file."
 		return
 	endif
-  "
-  " check if perltidy start script is executable
-  "
-  if s:Perl_perltidy_startscript_executable == 'no'
-    if !executable("perltidy")
-      echohl WarningMsg
-      echo 'perltidy does not exist or is not executable!'
-      echohl None
-      return
-    else
-      let s:Perl_perltidy_startscript_executable  = 'yes'
-    endif
-  endif
-  "
-  " check if perltidy module is executable
-  " WORKAROUND: after upgrading Perl the module will no longer be found
-  "
-  if s:Perl_perltidy_module_executable == 'no'
-    let perltidy_version = system("perltidy -v")
-    if match( perltidy_version, 'copyright\c' )      >= 0 &&
-    \  match( perltidy_version, 'Steve\s\+Hancock' ) >= 0
-      let s:Perl_perltidy_module_executable = 'yes'
-    else
-      echohl WarningMsg
-      echo 'The module Perl::Tidy can not be found! Please reinstall perltidy.'
-      echohl None
-      return
-    endif
-  endif
-	"
-  " ----- normal mode ----------------
-  if a:mode=="n"
-    if Perl_Input("reformat whole file [y/n/Esc] : ", "y", '' ) != "y"
-      return
-    endif
-    if s:Perl_PerltidyBackup == 'yes'
-    	exe ':write! '.Sou.'.bak'
+
+  " check if perltidy is available
+	call s:CheckPerltidy ()
+
+	if s:Perl_perltidy_module_executable != 'yes'
+		echohl WarningMsg
+		echo s:perltidy_long_message
+		echohl None
+		return
+	endif
+
+	" ----- normal mode ----------------
+	if a:mode == "n"
+		if s:UserInput( "reformat whole file [y/n/Esc] : ", "y", '' ) != "y"
+			return
+		endif
+		if s:Perl_PerltidyBackup == 'yes'
+			exe 'write! '.Sou.'.bak'
 		endif
     silent exe  ":update"
     let pos1  = line(".")
@@ -1944,7 +2124,7 @@ function! Perl_CreateGuiMenus ()
 		aunmenu <silent> &Tools.Load\ Perl\ Support
     amenu   <silent> 40.1000 &Tools.-SEP100- :
     amenu   <silent> 40.1160 &Tools.Unload\ Perl\ Support :call Perl_RemoveGuiMenus()<CR>
-		call s:Perl_RereadTemplates('no')
+		call s:RereadTemplates()
 		call s:Perl_InitMenus ()
     let s:Perl_MenuVisible = 'yes'
   endif
@@ -1972,19 +2152,20 @@ function! Perl_ResetMapLeader ()
 	endif
 endfunction    " ----------  end of function Perl_ResetMapLeader  ----------
 " }}}2
+"------------------------------------------------------------------------------
+
+"-------------------------------------------------------------------------------
+" s:RereadTemplates : Initial loading of the templates.   {{{1
 "
-"===  FUNCTION  ================================================================
-"          NAME:  Perl_RereadTemplates     {{{1
-"   DESCRIPTION:  rebuild commands and the menu from the (changed) template file
-"    PARAMETERS:  displaymsg - yes / no
-"       RETURNS:
-"===============================================================================
-function! s:Perl_RereadTemplates ( displaymsg )
+" Reread the templates. Also set the character which starts the comments in
+" the template files.
+"-------------------------------------------------------------------------------
+function! s:RereadTemplates ()
 	"
 	"-------------------------------------------------------------------------------
-	" SETUP TEMPLATE LIBRARY
+	" setup template library
 	"-------------------------------------------------------------------------------
-	let g:Perl_Templates = mmtemplates#core#NewLibrary ()
+	let g:Perl_Templates = mmtemplates#core#NewLibrary ( 'api_version', '1.0' )
 	"
 	" mapleader
 	if empty ( g:Perl_MapLeader )
@@ -1993,81 +2174,146 @@ function! s:Perl_RereadTemplates ( displaymsg )
 		call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::Mapleader', g:Perl_MapLeader )
 	endif
 	"
-	" map: choose style
-	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::ChooseStyle::Map', 'nts' )
+	" some metainfo
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::Wizard::PluginName',   'Perl' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::Wizard::FiletypeName', 'Perl' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::Wizard::FileCustomNoPersonal',   g:Perl_PluginDir.'/perl-support/rc/custom.templates' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::Wizard::FileCustomWithPersonal', g:Perl_PluginDir.'/perl-support/rc/custom_with_personal.templates' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::Wizard::FilePersonal',           g:Perl_PluginDir.'/perl-support/rc/personal.templates' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::Wizard::CustomFileVariable',     'g:Perl_CustomTemplateFile' )
+	"
+	" maps: special operations
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::RereadTemplates::Map', 'ntr' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::ChooseStyle::Map',     'nts' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'set', 'property', 'Templates::SetupWizard::Map',     'ntw' )
 	"
 	" syntax: comments
 	call mmtemplates#core#ChangeSyntax ( g:Perl_Templates, 'comment', '§' )
+
+	" property: file skeletons (use safe defaults here, more sensible settings are applied in the template library)
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'add', 'property', 'Perl::FileSkeleton::Script', 'Comments.file description pl' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'add', 'property', 'Perl::FileSkeleton::Module', 'Comments.file description pm' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'add', 'property', 'Perl::FileSkeleton::Test',   'Comments.file description t' )
+	call mmtemplates#core#Resource ( g:Perl_Templates, 'add', 'property', 'Perl::FileSkeleton::POD',    '' )
+
+	"-------------------------------------------------------------------------------
+	" load template library
+	"-------------------------------------------------------------------------------
+
+	" global templates (global installation only)
+	if g:Perl_Installation == 'system'
+		call mmtemplates#core#ReadTemplates ( g:Perl_Templates, 'load', s:Perl_GlobalTemplateFile,
+					\ 'name', 'global', 'map', 'ntg' )
+	endif
+
+	" local templates (optional for global installation)
+	if g:Perl_Installation == 'system'
+		call mmtemplates#core#ReadTemplates ( g:Perl_Templates, 'load', s:Perl_LocalTemplateFile,
+					\ 'name', 'local', 'map', 'ntl', 'optional', 'hidden' )
+	else
+		call mmtemplates#core#ReadTemplates ( g:Perl_Templates, 'load', s:Perl_LocalTemplateFile,
+					\ 'name', 'local', 'map', 'ntl' )
+	endif
+
+	" additional templates (optional)
+	if ! empty ( s:Perl_AdditionalTemplates )
+		call mmtemplates#core#AddCustomTemplateFiles ( g:Perl_Templates, s:Perl_AdditionalTemplates, "Perl's additional templates" )
+	endif
+
+	" personal templates (shared across template libraries) (optional, existence of file checked by template engine)
+	call mmtemplates#core#ReadTemplates ( g:Perl_Templates, 'personalization',
+				\ 'name', 'personal', 'map', 'ntp' )
+
+	" custom templates (optional, existence of file checked by template engine)
+	call mmtemplates#core#ReadTemplates ( g:Perl_Templates, 'load', s:Perl_CustomTemplateFile,
+				\ 'name', 'custom', 'map', 'ntc', 'optional' )
+
+	"-------------------------------------------------------------------------------
+	" further setup
+	"-------------------------------------------------------------------------------
+	"
+	" get the jump target for <CTRL-J>
 	let s:Perl_TemplateJumpTarget = mmtemplates#core#Resource ( g:Perl_Templates, "jumptag" )[0]
 	"
-	let	messsage = ''
-	"
-	if g:Perl_Installation == 'system'
-		"-------------------------------------------------------------------------------
-		" SYSTEM INSTALLATION
-		"-------------------------------------------------------------------------------
-		if filereadable( s:Perl_GlobalTemplateFile )
-			call mmtemplates#core#ReadTemplates ( g:Perl_Templates, 'load', s:Perl_GlobalTemplateFile )
-		else
-			echomsg "Global template file '".s:Perl_GlobalTemplateFile."' not readable."
-			return
-		endif
-		let	messsage	= "Templates read from '".s:Perl_GlobalTemplateFile."'"
-		"
-		"-------------------------------------------------------------------------------
-		" handle local template files
-		"-------------------------------------------------------------------------------
-		let templ_dir = fnamemodify( s:Perl_LocalTemplateFile, ":p:h" ).'/'
-		"
-		if finddir( templ_dir ) == ''
-			" try to create a local template directory
-			if exists("*mkdir")
-				try
-					call mkdir( templ_dir, "p" )
-				catch /.*/
-				endtry
-			endif
-		endif
+endfunction    " ----------  end of function s:RereadTemplates  ----------
 
-		if isdirectory( templ_dir ) && !filereadable( s:Perl_LocalTemplateFile )
-			" write a default local template file
-			let template	= [	]
-			let sample_template_file	= g:Perl_PluginDir.'/perl-support/rc/sample_template_file'
-			if filereadable( sample_template_file )
-				for line in readfile( sample_template_file )
-					call add( template, line )
-				endfor
-				call writefile( template, s:Perl_LocalTemplateFile )
-			endif
-		endif
-		"
-		if filereadable( s:Perl_LocalTemplateFile )
-			call mmtemplates#core#ReadTemplates ( g:Perl_Templates, 'load', s:Perl_LocalTemplateFile )
-			let messsage	= messsage." and '".s:Perl_LocalTemplateFile."'"
-			if mmtemplates#core#ExpandText( g:Perl_Templates, '|AUTHOR|' ) == 'YOUR NAME'
-				echomsg "Please set your personal details in file '".s:Perl_LocalTemplateFile."'."
-			endif
-		endif
-		"
-	else
-		"-------------------------------------------------------------------------------
-		" LOCAL INSTALLATION
-		"-------------------------------------------------------------------------------
-		if filereadable( s:Perl_LocalTemplateFile )
-			call mmtemplates#core#ReadTemplates ( g:Perl_Templates, 'load', s:Perl_LocalTemplateFile )
-			let	messsage	= "Templates read from '".s:Perl_LocalTemplateFile."'"
-		else
-			echomsg "Local template file '".s:Perl_LocalTemplateFile."' not readable."
-			return
-		endif
-		"
+"-------------------------------------------------------------------------------
+" s:CheckAndRereadTemplates : Make sure the templates are loaded.   {{{1
+"-------------------------------------------------------------------------------
+function! s:CheckAndRereadTemplates ()
+	if ! exists ( 'g:Perl_Templates' )
+		call s:RereadTemplates()
 	endif
-	if a:displaymsg == 'yes'
-		echomsg messsage.'.'
-	endif
+endfunction    " ----------  end of function s:CheckAndRereadTemplates  ----------
 
-endfunction    " ----------  end of function s:Perl_RereadTemplates  ----------
+"-------------------------------------------------------------------------------
+" s:InsertFileHeader : Insert a file header.   {{{1
 "
+" The type must be one for which a property exists:
+"   Perl::FileSkeleton::<script_type>
+"
+" Parameters:
+"   script_type - type (string)
+"-------------------------------------------------------------------------------
+function! s:InsertFileHeader ( script_type )
+	call s:CheckAndRereadTemplates()
+
+	" prevent insertion for a file generated from a some error
+	if isdirectory(expand('%:p:h')) && s:Perl_InsertFileHeader == 'yes'
+		let templ_s = mmtemplates#core#Resource ( g:Perl_Templates, 'get', 'property', 'Perl::FileSkeleton::'.a:script_type )[0]
+
+		" insert templates in reverse order, always above the first line
+		" the last one to insert (the first in the list), will determine the
+		" placement of the cursor
+		let templ_l = split ( templ_s, ';' )
+		for i in range ( len(templ_l)-1, 0, -1 )
+			exe 1
+			if -1 != match ( templ_l[i], '^\s\+$' )
+				put! =''
+			else
+				call mmtemplates#core#InsertTemplate ( g:Perl_Templates, templ_l[i], 'placement', 'above' )
+			endif
+		endfor
+		if len(templ_l) > 0
+			set modified
+		endif
+	endif
+endfunction    " ----------  end of function s:InsertFileHeader  ----------
+
+"-------------------------------------------------------------------------------
+" s:HighlightJumpTargets : Highlight the jump targets.   {{{1
+"-------------------------------------------------------------------------------
+function! s:HighlightJumpTargets ()
+	if s:Perl_Ctrl_j == 'yes'
+		exe 'match Search /'.s:Perl_TemplateJumpTarget.'/'
+	endif
+endfunction    " ----------  end of function s:HighlightJumpTargets  ----------
+
+"-------------------------------------------------------------------------------
+" s:JumpForward : Jump to the next target.   {{{1
+"
+" If no target is found, jump behind the current string
+"
+" Parameters:
+"   -
+" Returns:
+"   empty sting
+"-------------------------------------------------------------------------------
+function! s:JumpForward ()
+	let match = search( s:Perl_TemplateJumpTarget, 'c' )
+	if match > 0
+		" remove the target
+		call setline( match, substitute( getline('.'), s:Perl_TemplateJumpTarget, '', '' ) )
+	else
+		" try to jump behind parenthesis or strings in the current line
+		if match( getline(".")[col(".") - 1], "[\]})\"'`]"  ) != 0
+			call search( "[\]})\"'`]", '', line(".") )
+		endif
+		normal! l
+	endif
+	return ''
+endfunction    " ----------  end of function s:JumpForward  ----------
+
 "------------------------------------------------------------------------------
 "  Check the perlcritic default severity and verbosity.
 "------------------------------------------------------------------------------
@@ -2124,16 +2370,6 @@ function! Perl_ModuleListFold (lnum)
 endfunction    " ----------  end of function Perl_ModuleListFold  ----------
 "
 "===  FUNCTION  ================================================================
-"          NAME:  Perl_MenuTitle     {{{1
-"   DESCRIPTION:  display warning
-"    PARAMETERS:  -
-"       RETURNS:
-"===============================================================================
-function! Perl_MenuTitle ()
-		echohl WarningMsg | echo "This is a menu header." | echohl None
-endfunction    " ----------  end of function Perl_MenuTitle  ----------
-"
-"===  FUNCTION  ================================================================
 "          NAME:  Perl_InitMenus     {{{1
 "   DESCRIPTION:  initialize the hardcoded menu items
 "    PARAMETERS:  -
@@ -2164,7 +2400,7 @@ function! s:Perl_InitMenus ()
 	call mmtemplates#core#CreateMenus ( 'g:Perl_Templates', s:Perl_RootMenu, 'sub_menu', '&Profiling', 'priority', 700 )
 	call mmtemplates#core#CreateMenus ( 'g:Perl_Templates', s:Perl_RootMenu, 'sub_menu', '&Run'      , 'priority', 800 )
 	if s:Perl_UseToolbox == 'yes' && mmtoolbox#tools#Property ( s:Perl_Toolbox, 'empty-menu' ) == 0
-		call mmtemplates#core#CreateMenus ( 'g:Perl_Templates', s:Perl_RootMenu, 'sub_menu', '&Tool Box', 'priority', 900 )
+		call mmtemplates#core#CreateMenus ( 'g:Perl_Templates', s:Perl_RootMenu, 'sub_menu', '&Tool\ Box', 'priority', 900 )
 	endif
 	call mmtemplates#core#CreateMenus ( 'g:Perl_Templates', s:Perl_RootMenu, 'sub_menu', '&Help'     , 'priority', 1000 )
 	"
@@ -2219,17 +2455,8 @@ function! s:Perl_InitMenus ()
 		exe ahead.'-SepSnippets-                       :'
 	endif
 	"
-	exe ahead.'edit\ &local\ templates<Tab>'.esc_mapl.'ntl       :call mmtemplates#core#EditTemplateFiles(g:Perl_Templates,-1)<CR>'
-	exe ihead.'edit\ &local\ templates<Tab>'.esc_mapl.'ntl  <C-C>:call mmtemplates#core#EditTemplateFiles(g:Perl_Templates,-1)<CR>'
-	if g:Perl_Installation == 'system'
-		exe ahead.'edit\ &global\ templates<Tab>'.esc_mapl.'ntg       :call mmtemplates#core#EditTemplateFiles(g:Perl_Templates,0)<CR>'
-		exe ihead.'edit\ &global\ templates<Tab>'.esc_mapl.'ntg  <C-C>:call mmtemplates#core#EditTemplateFiles(g:Perl_Templates,0)<CR>'
-	endif
-	"
-	exe ahead.'reread\ &templates<Tab>'.esc_mapl.'ntr       :call mmtemplates#core#ReadTemplates(g:Perl_Templates,"reload","all")<CR>'
-	exe ihead.'reread\ &templates<Tab>'.esc_mapl.'ntr  <C-C>:call mmtemplates#core#ReadTemplates(g:Perl_Templates,"reload","all")<CR>'
-	"
-	call mmtemplates#core#CreateMenus ( 'g:Perl_Templates', s:Perl_RootMenu, 'do_styles', 'specials_menu', 'Snippets'	)
+	" templates: edit and reload templates, styles
+	call mmtemplates#core#CreateMenus ( 'g:Perl_Templates', s:Perl_RootMenu, 'do_specials', 'specials_menu', 'Snippets'	)
 	"
   "===============================================================================================
   "----- Menu : Profiling                             {{{2
@@ -2257,63 +2484,61 @@ function! s:Perl_InitMenus ()
   "----- Menu : Run                             {{{2
   "===============================================================================================
 	"
-  "   run the script from the local directory
-  "   ( the one which is being edited; other versions may exist elsewhere ! )
-  "
 	let	ahead	= 'amenu <silent> '.s:Perl_RootMenu.'.&Run.'
 	let	vhead	= 'vmenu <silent> '.s:Perl_RootMenu.'.&Run.'
-	"
-  exe ahead.'update,\ &run\ script<Tab>'.esc_mapl.'rr\ \ <C-F9>         :call Perl_Run()<CR>'
-  exe ahead.'update,\ check\ &syntax<Tab>'.esc_mapl.'rs\ \ <A-F9>       :call Perl_SyntaxCheck()<CR>'
-  exe 'amenu '.s:Perl_RootMenu.'.&Run.cmd\.\ line\ &arg\.<Tab>'.esc_mapl.'ra\ \ <S-F9>  :PerlScriptArguments<Space>'
-  exe 'amenu .'s:Perl_RootMenu.'.&Run.perl\ s&witches<Tab>'.esc_mapl.'rw                :PerlSwitches<Space>'
-  "
-  " set execution rights for user only ( user may be root ! )
+
+	" ----- run, syntax check -----
+	exe ahead.'update,\ &run\ script<Tab>'.esc_mapl.'rr     :call <SID>Run("")<CR>'
+	exe ahead.'update,\ check\ &syntax<Tab>'.esc_mapl.'rs   :call <SID>SyntaxCheck()<CR>'
+	exe 'amenu '.s:Perl_RootMenu.'.&Run.cmd\.\ line\ &arg\.<Tab>'.esc_mapl.'ra   :PerlScriptArguments<Space>'
+	exe 'amenu .'s:Perl_RootMenu.'.&Run.perl\ s&witches<Tab>'.esc_mapl.'rw       :PerlSwitches<Space>'
+
+  " ----- set execution rights for user only ( user may be root ! ) -----
   if !s:MSWIN
     exe ahead.'make\ script\ &exe\./not\ exec\.<Tab>'.esc_mapl.'re              :call Perl_MakeScriptExecutable()<CR>'
   endif
-  exe ahead.'start\ &debugger<Tab>'.esc_mapl.'rd\ \ <F9>                :call Perl_Debugger()<CR>'
-	"
+	exe ahead.'start\ &debugger<Tab>'.esc_mapl.'rd                 :call <SID>Debugger("")<CR>'
+
+	" ----- module list -----
   exe ahead.'-SEP2-                     :'
   exe ahead.'show\ &installed\ Perl\ modules<Tab>'.esc_mapl.'ri  :call Perl_perldoc_show_module_list()<CR>'
   exe ahead.'&generate\ Perl\ module\ list<Tab>'.esc_mapl.'rg    :call Perl_perldoc_generate_module_list()<CR><CR>'
-  "
+
+	" ----- perltidy -----
   exe ahead.'-SEP4-                     :'
   exe ahead.'run\ perltid&y<Tab>'.esc_mapl.'ry                        :call Perl_Perltidy("n")<CR>'
   exe vhead.'run\ perltid&y<Tab>'.esc_mapl.'ry                   <C-C>:call Perl_Perltidy("v")<CR>'
-	"
-	"
+
+	" ----- perlcritic -----
   exe ahead.'-SEP3-                     :'
   exe ahead.'run\ perl&critic<Tab>'.esc_mapl.'rpc                     :call Perl_Perlcritic()<CR>'
-  "
-  if g:Perl_MenuHeader == "yes"
-    exe ahead.'perlcritic\ severity<Tab>'.esc_mapl.'rpcs.severity     :call Perl_MenuTitle()<CR>'
-    exe ahead.'perlcritic\ severity<Tab>'.esc_mapl.'rpcs.-Sep5-       :'
-  endif
+
+  " ----- submenu : perlcritic severity -----
+	call mmtemplates#core#CreateMenus ( 'g:Perl_Templates', s:Perl_RootMenu, 'sub_menu', 'Run.perl&critic\ severity' )
 
   let levelnumber = 1
   for level in s:PCseverityName[1:]
     exe ahead.'perlcritic\ severity<Tab>'.esc_mapl.'rpcs.&'.level.'<Tab>(='.levelnumber.')    :call Perl_GetPerlcriticSeverity("'.level.'")<CR>'
     let levelnumber = levelnumber+1
   endfor
-  "
-  if g:Perl_MenuHeader == "yes"
-    exe ahead.'perlcritic\ &verbosity<Tab>'.esc_mapl.'rpcv.verbosity     :call Perl_MenuTitle()<CR>'
-    exe ahead.'perlcritic\ &verbosity<Tab>'.esc_mapl.'rpcv.-Sep6-            :'
-  endif
+
+  " ----- submenu : perlcritic verbosity -----
+	call mmtemplates#core#CreateMenus ( 'g:Perl_Templates', s:Perl_RootMenu, 'sub_menu', 'Run.perlcritic\ &verbosity' )
 
   for level in s:PCverbosityName
     exe ahead.'perlcritic\ &verbosity<Tab>'.esc_mapl.'rpcv.&'.level.'   :call Perl_GetPerlcriticVerbosity('.level.')<CR>'
   endfor
   exe ahead.'perlcritic\ &options<Tab>'.esc_mapl.'rpco                :call Perl_PerlcriticOptionsInput()<CR>'
 
+  " ----- hardcopy, settings -----
   exe ahead.'-SEP5-                     :'
   exe ahead.'save\ buffer\ with\ &timestamp<Tab>'.esc_mapl.'rt        :call Perl_SaveWithTimestamp()<CR>'
   exe ahead.'&hardcopy\ to\ FILENAME\.ps<Tab>'.esc_mapl.'rh           :call Perl_Hardcopy("n")<CR>'
   exe vhead.'&hardcopy\ to\ FILENAME\.ps<Tab>'.esc_mapl.'rh      <C-C>:call Perl_Hardcopy("v")<CR>'
   exe ahead.'-SEP6-                     :'
-  exe ahead.'settings\ and\ hot\ &keys<Tab>'.esc_mapl.'rk             :call Perl_Settings()<CR>'
-  "
+  exe ahead.'settings\ and\ hot\ &keys<Tab>'.esc_mapl.'rk             :call Perl_Settings(0)<CR>'
+
+  " ----- xterm -----
   if  !s:MSWIN
     exe ahead.'&xterm\ size<Tab>'.esc_mapl.'rx                          :call Perl_XtermSize()<CR>'
   endif
@@ -2343,8 +2568,8 @@ function! s:Perl_InitMenus ()
 	let	vhead	= 'vnoremenu <silent> '.s:Perl_RootMenu.'.Help.'
 	let	ihead	= 'inoremenu <silent> '.s:Perl_RootMenu.'.Help.'
 	"
-	exe ahead.'read\ &perldoc<Tab>'.esc_mapl.'h                :call Perl_perldoc()<CR>'
-	exe ihead.'read\ &perldoc<Tab>'.esc_mapl.'h           <C-C>:call Perl_perldoc()<CR>'
+	exe ahead.'read\ &perldoc<Tab>'.esc_mapl.'h                :call <SID>PerlDoc("")<CR>'
+	exe ihead.'read\ &perldoc<Tab>'.esc_mapl.'h           <C-C>:call <SID>PerlDoc("")<CR>'
 	exe ahead.'-SEP1-                              :'
 	exe ahead.'&help\ (Perl-Support)<Tab>'.esc_mapl.'hp        :call Perl_HelpPerlsupport()<CR>'
 	exe ihead.'&help\ (Perl-Support)<Tab>'.esc_mapl.'hp   <C-C>:call Perl_HelpPerlsupport()<CR>'
@@ -2435,7 +2660,7 @@ function! Perl_InitializePerlInterface( )
 			# ---------------------------------------------------------------
 			# find out the version of the Perl interface
 			# ---------------------------------------------------------------
- 			VIM::DoCommand("let s:Perl_PerlExecutableVersion = \"$^V\"");
+			VIM::DoCommand("let s:Perl_InterfaceVersion = \"$^V\"");
 			VIM::DoCommand("let g:Perl_InterfaceInitialized = 'yes'");
 			#
 			# ---------------------------------------------------------------
@@ -2451,19 +2676,17 @@ INITIALIZE_PERL_INTERFACE
 		endif
 	endif
 endfunction    " ----------  end of function Perl_InitializePerlInterface  ----------
-"
-"===  FUNCTION  ================================================================
-"          NAME:  CreateAdditionalMaps     {{{1
-"   DESCRIPTION:  create additional maps
-"    PARAMETERS:  -
-"       RETURNS:
-"===============================================================================
+
+"-------------------------------------------------------------------------------
+" s:CreateAdditionalMaps : Create additional maps.   {{{1
+"-------------------------------------------------------------------------------
 function! s:CreateAdditionalMaps ()
-	"
+
+	" we allow this, since the default is 'off'
 	if exists('g:Perl_Perltidy') && g:Perl_Perltidy == 'on' && executable("perltidy")
 		setlocal equalprg='perltidy'
 	endif
-	"
+
 	" ---------- Perl dictionary -------------------------------------------------
 	" This will enable keyword completion for Perl
 	" using Vim's dictionary feature |i_CTRL-X_CTRL-K|.
@@ -2471,22 +2694,28 @@ function! s:CreateAdditionalMaps ()
 	if exists("g:Perl_Dictionary_File")
 		silent! exe 'setlocal dictionary+='.g:Perl_Dictionary_File
 	endif
-	"
+
 	"-------------------------------------------------------------------------------
 	" USER DEFINED COMMANDS
 	"-------------------------------------------------------------------------------
-	"
-	" ---------- commands : run -------------------------------------
-  command! -nargs=* -complete=file PerlScriptArguments call Perl_ScriptCmdLineArguments(<q-args>)
-  command! -nargs=* -complete=file PerlSwitches        call Perl_PerlCmdLineArguments(<q-args>)
 
-	"
+	" ---------- commands : help -------------------------------------
+	command! -nargs=? -buffer                 PerlDoc  call <SID>PerlDoc(<q-args>)
+
+	" ---------- commands : run -------------------------------------
+	command! -nargs=* -buffer -complete=file  Perl       call <SID>Run(<q-args>)
+	command! -nargs=0 -buffer                 PerlCheck  call <SID>SyntaxCheck()
+	command! -nargs=* -buffer -complete=file  PerlDebug  call <SID>Debugger(<q-args>)
+
+	command! -nargs=* -complete=file PerlScriptArguments call Perl_ScriptCmdLineArguments(<q-args>)
+	command! -nargs=* -complete=file PerlSwitches        call Perl_PerlCmdLineArguments(<q-args>)
+
 	" ---------- commands : perlcritic -------------------------------------
 	command! -nargs=? CriticOptions         call Perl_GetPerlcriticOptions  (<f-args>)
 	command! -nargs=1 -complete=customlist,Perl_PerlcriticSeverityList   CriticSeverity   call Perl_GetPerlcriticSeverity (<f-args>)
 	command! -nargs=1 -complete=customlist,Perl_PerlcriticVerbosityList  CriticVerbosity  call Perl_GetPerlcriticVerbosity(<f-args>)
-	"
-	" ---------- commands : perlcritic -------------------------------------
+
+	" ---------- commands : regex -------------------------------------
 	command! -nargs=1 RegexSubstitutions    call perlsupportregex#Perl_PerlRegexSubstitutions(<f-args>)
 	"
 	" ---------- commands : profiling -------------------------------------
@@ -2514,34 +2743,13 @@ function! s:CreateAdditionalMaps ()
 		endif
 		let g:maplocalleader = g:Perl_MapLeader
 	endif
-	"
-	" ---------- Key mappings : function keys ------------------------------------
-	"
-	"   Ctrl-F9   run script
-	"    Alt-F9   run syntax check
-	"  Shift-F9   set command line arguments
-	"  Shift-F1   read Perl documentation
-	" Vim (non-GUI) : shifted keys are mapped to their unshifted key !!!
-	"
-	if has("gui_running")
-		"
-		noremap    <buffer>  <silent>  <A-F9>             :call Perl_SyntaxCheck()<CR>
-		inoremap   <buffer>  <silent>  <A-F9>        <C-C>:call Perl_SyntaxCheck()<CR>
-		"
-		noremap    <buffer>  <silent>  <C-F9>             :call Perl_Run()<CR>
-		inoremap   <buffer>  <silent>  <C-F9>        <C-C>:call Perl_Run()<CR>
-		"
-		noremap    <buffer>            <S-F9>             :PerlScriptArguments<Space>
-		inoremap   <buffer>            <S-F9>        <C-C>:PerlScriptArguments<Space>
-		"
- 		noremap    <buffer>  <silent>  <S-F1>             :call Perl_perldoc()<CR>
- 		inoremap   <buffer>  <silent>  <S-F1>        <C-C>:call Perl_perldoc()<CR>
-	endif
-	"
-	" ---------- plugin help -----------------------------------------------------
-	"
-	noremap    <buffer>  <silent>  <LocalLeader>h          :call Perl_perldoc()<CR>
-	inoremap   <buffer>  <silent>  <LocalLeader>h     <C-C>:call Perl_perldoc()<CR>
+
+	" ----------------------------------------------------------------------------
+	" Help
+	" ----------------------------------------------------------------------------
+
+	noremap    <buffer>  <silent>  <LocalLeader>h          :call <SID>PerlDoc("")<CR>
+	inoremap   <buffer>  <silent>  <LocalLeader>h     <C-C>:call <SID>PerlDoc("")<CR>
 	noremap    <buffer>  <silent>  <LocalLeader>hp         :call Perl_HelpPerlsupport()<CR>
 	inoremap   <buffer>  <silent>  <LocalLeader>hp    <C-C>:call Perl_HelpPerlsupport()<CR>
 	"
@@ -2580,17 +2788,6 @@ function! s:CreateAdditionalMaps ()
 	inoremap    <buffer>  <silent>  <LocalLeader>nw    <Esc>:call Perl_CodeSnippet("write")<CR>
 	inoremap    <buffer>  <silent>  <LocalLeader>ne    <Esc>:call Perl_CodeSnippet("edit")<CR>
 	inoremap    <buffer>  <silent>  <LocalLeader>nv    <Esc>:call Perl_CodeSnippet("view")<CR>
-	"
-	nnoremap    <buffer>  <silent> <LocalLeader>ntl       :call mmtemplates#core#EditTemplateFiles(g:Perl_Templates,-1)<CR>
-	inoremap    <buffer>  <silent> <LocalLeader>ntl  <C-C>:call mmtemplates#core#EditTemplateFiles(g:Perl_Templates,-1)<CR>
-	if g:Perl_Installation == 'system'
-		nnoremap    <buffer>  <silent> <LocalLeader>ntg       :call mmtemplates#core#EditTemplateFiles(g:Perl_Templates,0)<CR>
-		inoremap    <buffer>  <silent> <LocalLeader>ntg  <C-C>:call mmtemplates#core#EditTemplateFiles(g:Perl_Templates,0)<CR>
-	endif
-	nnoremap    <buffer>  <silent> <LocalLeader>ntr       :call mmtemplates#core#ReadTemplates(g:Perl_Templates,"reload","all")<CR>
-	inoremap    <buffer>  <silent> <LocalLeader>ntr  <C-C>:call mmtemplates#core#ReadTemplates(g:Perl_Templates,"reload","all")<CR>
-	nnoremap    <buffer>  <silent> <LocalLeader>nts       :call mmtemplates#core#ChooseStyle(g:Perl_Templates,"!pick")<CR>
-	inoremap    <buffer>  <silent> <LocalLeader>nts  <C-C>:call mmtemplates#core#ChooseStyle(g:Perl_Templates,"!pick")<CR>
 	"
 	"
 	" ----------------------------------------------------------------------------
@@ -2651,20 +2848,19 @@ function! s:CreateAdditionalMaps ()
 	" Run
 	" ----------------------------------------------------------------------------
 	"
-	noremap    <buffer>  <silent>  <LocalLeader>rr         :call Perl_Run()<CR>
-	noremap    <buffer>  <silent>  <LocalLeader>rs         :call Perl_SyntaxCheck()<CR>
+	noremap    <buffer>  <silent>  <LocalLeader>rr         :call <SID>Run("")<CR>
+	noremap    <buffer>  <silent>  <LocalLeader>rs         :call <SID>SyntaxCheck()<CR>
 	noremap    <buffer>            <LocalLeader>ra         :PerlScriptArguments<Space>
 	noremap    <buffer>            <LocalLeader>rw         :PerlSwitches<Space>
 	"
-	inoremap    <buffer>  <silent>  <LocalLeader>rr    <C-C>:call Perl_Run()<CR>
-	inoremap    <buffer>  <silent>  <LocalLeader>rs    <C-C>:call Perl_SyntaxCheck()<CR>
+	inoremap    <buffer>  <silent>  <LocalLeader>rr    <C-C>:call <SID>Run("")<CR>
+	inoremap    <buffer>  <silent>  <LocalLeader>rs    <C-C>:call <SID>SyntaxCheck()<CR>
 	inoremap    <buffer>            <LocalLeader>ra    <C-C>:PerlScriptArguments<Space>
 	inoremap    <buffer>            <LocalLeader>rw    <C-C>:PerlSwitches<Space>
-	"
-	noremap    <buffer>  <silent>  <LocalLeader>rd    :call Perl_Debugger()<CR>
-	noremap    <buffer>  <silent>    <F9>             :call Perl_Debugger()<CR>
-	inoremap   <buffer>  <silent>    <F9>        <C-C>:call Perl_Debugger()<CR>
-	"
+
+	noremap    <buffer>  <silent>  <LocalLeader>rd    :call <SID>Debugger("")<CR>
+	inoremap   <buffer>  <silent>  <LocalLeader>rd    :call <SID>Debugger("")<CR>
+
 	if s:UNIX
 		 noremap    <buffer>  <silent>  <LocalLeader>re         :call Perl_MakeScriptExecutable()<CR>
 		inoremap    <buffer>  <silent>  <LocalLeader>re    <C-C>:call Perl_MakeScriptExecutable()<CR>
@@ -2681,7 +2877,7 @@ function! s:CreateAdditionalMaps ()
 	noremap    <buffer>  <silent>  <LocalLeader>rh         :call Perl_Hardcopy("n")<CR>
 	vnoremap    <buffer>  <silent>  <LocalLeader>rh    <C-C>:call Perl_Hardcopy("v")<CR>
 	"
-	noremap    <buffer>  <silent>  <LocalLeader>rk    :call Perl_Settings()<CR>
+	noremap    <buffer>  <silent>  <LocalLeader>rk    :call Perl_Settings(0)<CR>
 	"
 	inoremap    <buffer>  <silent>  <LocalLeader>ri    <C-C>:call Perl_perldoc_show_module_list()<CR>
 	inoremap    <buffer>  <silent>  <LocalLeader>rg    <C-C>:call Perl_perldoc_generate_module_list()<CR>
@@ -2689,7 +2885,7 @@ function! s:CreateAdditionalMaps ()
 	inoremap    <buffer>  <silent>  <LocalLeader>rpc   <C-C>:call Perl_Perlcritic()<CR>
 	inoremap    <buffer>  <silent>  <LocalLeader>rt    <C-C>:call Perl_SaveWithTimestamp()<CR>
 	inoremap    <buffer>  <silent>  <LocalLeader>rh    <C-C>:call Perl_Hardcopy("n")<CR>
-	inoremap    <buffer>  <silent>  <LocalLeader>rk    <C-C>:call Perl_Settings()<CR>
+	inoremap    <buffer>  <silent>  <LocalLeader>rk    <C-C>:call Perl_Settings(0)<CR>
 	"
 	if has("gui_running") && s:UNIX
 		noremap    <buffer>  <silent>  <LocalLeader>rx        :call Perl_XtermSize()<CR>
@@ -2703,13 +2899,6 @@ function! s:CreateAdditionalMaps ()
 	noremap 		<buffer>  <silent>  <LocalLeader>rpcv       :call Perl_PerlcriticVerbosityInput()<CR>
 	noremap 		<buffer>  <silent>  <LocalLeader>rpco       :call Perl_PerlcriticOptionsInput()<CR>
 	"
-	" ----------------------------------------------------------------------------
-	"
-	if !exists("g:Perl_Ctrl_j") || ( exists("g:Perl_Ctrl_j") && g:Perl_Ctrl_j != 'off' )
-		nnoremap    <buffer>  <silent>  <C-j>    i<C-R>=Perl_JumpCtrlJ()<CR>
-		inoremap    <buffer>  <silent>  <C-j>     <C-R>=Perl_JumpCtrlJ()<CR>
-	endif
-	"
 	"-------------------------------------------------------------------------------
 	" tool box
 	"-------------------------------------------------------------------------------
@@ -2721,6 +2910,7 @@ function! s:CreateAdditionalMaps ()
 	"-------------------------------------------------------------------------------
 	" settings - reset local leader
 	"-------------------------------------------------------------------------------
+	"
 	if ! empty ( g:Perl_MapLeader )
 		if exists ( 'll_save' )
 			let g:maplocalleader = ll_save
@@ -2729,6 +2919,20 @@ function! s:CreateAdditionalMaps ()
 		endif
 	endif
 	"
+	"-------------------------------------------------------------------------------
+	" templates
+	"-------------------------------------------------------------------------------
+	if s:Perl_Ctrl_j == 'yes' || s:Perl_Ctrl_j == 'on'
+		nnoremap    <buffer>  <silent>  <C-j>       i<C-R>=<SID>JumpForward()<CR>
+		inoremap    <buffer>  <silent>  <C-j>  <C-g>u<C-R>=<SID>JumpForward()<CR>
+	endif
+
+	if s:Perl_Ctrl_d == 'yes'
+		call mmtemplates#core#CreateMaps ( 'g:Perl_Templates', g:Perl_MapLeader, 'do_special_maps', 'do_del_opt_map' )
+	else
+		call mmtemplates#core#CreateMaps ( 'g:Perl_Templates', g:Perl_MapLeader, 'do_special_maps' )
+	endif
+
 	" ----------------------------------------------------------------------------
 	"  Generate (possibly exuberant) Ctags style tags for Perl sourcecode.
 	"  Controlled by g:Perl_PerlTags, disabled by default.
@@ -2771,14 +2975,26 @@ endif
 	"
 endfunction    " ----------  end of function s:CreateAdditionalMaps  ----------
 
-"===============================================================================
-"
-" Plug-in setup:  {{{1
-"
+"-------------------------------------------------------------------------------
+" s:Initialize : Initialize templates, menus, and maps.   {{{1
+"-------------------------------------------------------------------------------
+function! s:Initialize ( ftype )
+	if ! exists( 'g:Perl_Templates' )
+		if s:Perl_LoadMenus == 'yes' | call Perl_CreateGuiMenus()
+		else                         | call s:RereadTemplates()
+		endif
+	endif
+	call s:CreateAdditionalMaps()
+endfunction    " ----------  end of function s:Initialize  ----------
+
+"-------------------------------------------------------------------------------
+" === Setup: Templates, toolbox and menus ===   {{{1
+"-------------------------------------------------------------------------------
+
 "------------------------------------------------------------------------------
 "  setup the toolbox
 "------------------------------------------------------------------------------
-"
+
 if s:Perl_UseToolbox == 'yes'
 	"
 	let s:Perl_Toolbox = mmtoolbox#tools#NewToolbox ( 'Perl' )
@@ -2801,35 +3017,31 @@ endif
 "  Automated header insertion
 "------------------------------------------------------------------------------
 if has("autocmd")
-	"
-	autocmd FileType *
-				\	if ( &filetype == 'perl' || &filetype == 'pod') |
-				\		if ! exists( 'g:Perl_Templates' ) |
-				\			if s:Perl_LoadMenus == 'yes' | call Perl_CreateGuiMenus ()        |
-				\			else                         | call s:Perl_RereadTemplates ('no') |
-				\			endif |
-				\		endif |
-				\		call s:CreateAdditionalMaps() |
-				\		call mmtemplates#core#CreateMaps ( 'g:Perl_Templates', g:Perl_MapLeader ) |
-				\	endif
-	"
-	autocmd BufNewFile,BufRead *.pod  setlocal  syntax=perl
-  autocmd BufNewFile,BufRead *.t    setlocal  filetype=perl
-	"
-	if s:Perl_InsertFileHeader == 'yes'
-		autocmd BufNewFile  *.pl  call mmtemplates#core#InsertTemplate(g:Perl_Templates, 'Comments.file description pl')
-		autocmd BufNewFile  *.pm  call mmtemplates#core#InsertTemplate(g:Perl_Templates, 'Comments.file description pm')
-		autocmd BufNewFile  *.t   call mmtemplates#core#InsertTemplate(g:Perl_Templates, 'Comments.file description t')
-	endif
+	augroup PerlSupport
 
-	autocmd BufNew   *.pl,*.pm,*.t,*.pod  call Perl_InitializePerlInterface()
-	autocmd BufRead  *.pl,*.pm,*.t,*.pod  call Perl_HighlightJumpTargets()
-  "
-  " Wrap error descriptions in the quickfix window.
-  autocmd BufReadPost quickfix  setlocal wrap | setlocal linebreak
-  "
-	exe 'autocmd BufNewFile,BufReadPost  '.s:Perl_PerlModuleList.' setlocal foldmethod=expr | setlocal foldexpr=Perl_ModuleListFold(v:lnum)'
-	"
+	" create menus and maps
+	autocmd FileType perl  call s:Initialize('perl')
+	autocmd FileType pod   call s:Initialize('pod')
+
+	" insert file header
+	autocmd BufNewFile  *.pl   call s:InsertFileHeader('Script')
+	autocmd BufNewFile  *.pm   call s:InsertFileHeader('Module')
+	autocmd BufNewFile  *.t    call s:InsertFileHeader('Test')
+	autocmd BufNewFile  *.pod  call s:InsertFileHeader('POD')
+
+	" highlight jump targets after opening file
+	autocmd BufReadPost *.pl,*.pm,*.t,*.pod  call s:HighlightJumpTargets()
+
+	" initialize the Perl interface
+	autocmd FileType perl,pod  call Perl_InitializePerlInterface()
+
+	" set foldmethod and expression for file s:Perl_PerlModuleList
+	exe 'autocmd BufNewFile,BufReadPost' s:Perl_PerlModuleList 'setlocal foldmethod=expr | setlocal foldexpr=Perl_ModuleListFold(v:lnum)'
+
+	augroup END
 endif
-"
+" }}}1
+"-------------------------------------------------------------------------------
+
+" =====================================================================================
 " vim: tabstop=2 shiftwidth=2 foldmethod=marker

@@ -30,12 +30,12 @@ paragraph
 subparagraph
 == ENDLIST ==
 
-== Text.section == expandmenu, noindent, map:ts, sc:s ==
-|PickList( 'choose', 'section_list' )|
-\|PICK|{<CURSOR>}
-== Text.organization == expandmenu, noindent, map:to, sc:o ==
+== Text.organization == expandmenu, noindent, insert, map:to, sc:o ==
 |PickList( 'choose', [ 'frontmatter', 'mainmatter', 'backmatter', 'appendix' ] )|
-\|PICK|
+\|PICK|<CURSOR>
+== Text.section == expandmenu, noindent, insert, map:ts, sc:s ==
+|PickList( 'choose', 'section_list' )|
+\|PICK|{<CURSOR><SPLIT>}
 == ENDTEMPLATE ==
 
 § -------------------------------------------------------------
@@ -118,41 +118,37 @@ subparagraph
 § -------------------------------------------------------------
 §  quotes
 § -------------------------------------------------------------
-== Text.quotes.double == insert, map:tqq ==
-''<CURSOR><SPLIT>''
-== Text.quotes.single == insert, map:tq ==
-'<CURSOR><SPLIT>'
-== Text.quotes.French, double == insert, map:tfqq ==
-\flqq <CURSOR><SPLIT>\frqq{}
-== Text.quotes.French, single == insert, map:tfq ==
-\flq <CURSOR><SPLIT>\frq{}
-== Text.quotes.German, double == insert, map:tgqq ==
-\glqq <CURSOR><SPLIT>\grqq{}
-== Text.quotes.German, single == insert, map:tgq ==
-\glq <CURSOR><SPLIT>\grq{}
+== LIST: text_quotes == hash ==
+	'quotes, double' : "``<CURSOR><SPLIT>''",
+	'quotes, single' : "`<CURSOR><SPLIT>'",
+	'French, double' : '\flqq <CURSOR><SPLIT>\frqq{}',
+	'French, single' : '\flq <CURSOR><SPLIT>\frq{}',
+	'German, double' : '\glqq <CURSOR><SPLIT>\grqq{}',
+	'German, single' : '\glq <CURSOR><SPLIT>\grq{}',
+== ENDLIST ==
+
+== Text.quotes == expandmenu, visual, insert, map:tq, sc:q ==
+|PickList( 'choose', 'text_quotes' )|
+|PICK|
 == ENDTEMPLATE ==
 
 § -------------------------------------------------------------
 §  spacing 
 § -------------------------------------------------------------
-== LIST: spacing == list, bare ==
-newpage
-pagebreak
-newline
-linebreak
-bigskip
-medskip
+== LIST: text_spacing == hash ==
+	'newpage'   : 'newpage<CURSOR>',
+	'pagebreak' : 'pagebreak<CURSOR>',
+	'newline'   : 'newline<CURSOR>',
+	'linebreak' : 'linebreak<CURSOR>',
+	'bigskip'   : 'bigskip<CURSOR>',
+	'medskip'   : 'medskip<CURSOR>',
+	'hspace'    : 'hspace{<CURSOR>mm}',
+	'vspace'    : 'vspace{<CURSOR>mm}',
 == ENDLIST ==
 
-== Text.spacing == expandmenu, noindent, map:tsp, sc:s ==
-|PickList( 'choose', 'spacing' )|
-\|PICK|<CURSOR>
-== ENDTEMPLATE ==
-
-== Text.spacing.hspace == insert, map:tsh ==
-\hspace{<CURSOR>mm}
-== Text.spacing.vspace == insert, map:tsv ==
-\vspace{<CURSOR>mm}
+== Text.spacing == expandmenu, noindent, insert, map:tsp, sc:s ==
+|PickList( 'choose', 'text_spacing' )|
+\|VALUE|
 == ENDTEMPLATE ==
 
 § -------------------------------------------------------------
@@ -171,35 +167,72 @@ verse
 verbatim
 == ENDLIST ==
 
-== Text.line alignment+spacing== expandmenu, noindent, map:ta, sc:s ==
+== Text.line alignment+spacing== expandmenu, noindent, map:tal, sc:a ==
 |PickList( 'choose', 'linespacing' )|
 \begin{|PICK|}
 <CURSOR><SPLIT>
 \end{|PICK|}
 == ENDTEMPLATE ==
 
-== LIST: textcomp == dict ==
-	'asciiacute ´'  : 'asciiacute',
-	'bullet •'      : 'bullet',
-	'celsius ℃'     : 'celsius',
-	'copyright ©'   : 'copyright',
-	'dagger †'      : 'dagger',
-	'degree °'      : 'degree',
-	'div ÷'         : 'div',
-	'dollar $'      : 'dollar',
-	'euro €'        : 'euro',
-	'onehalf ½'     : 'onehalf',
-	'perthousand ؉' : 'perthousand',
-	'pm ±'          : 'pm',
-	'registered ®'  : 'registered',
-	'section §'     : 'section',
-	'times ⨉'       : 'times',
-	'trademark ™'   : 'trademark ',
+§ -------------------------------------------------------------
+§  accents
+§ -------------------------------------------------------------
+== LIST: textaccents == dict ==
+	'`{<CURSOR><SPLIT>}' : 'ò',
+	"'{<CURSOR><SPLIT>}" : 'ó',
+	'^{<CURSOR><SPLIT>}' : 'ô',
+	'"{<CURSOR><SPLIT>}' : 'ö',
+	'H{<CURSOR><SPLIT>}' : 'ő',
+	'~{<CURSOR><SPLIT>}' : 'õ',
+	'c{<CURSOR><SPLIT>}' : 'ç',
+	'k{<CURSOR><SPLIT>}' : 'ą',
+	'l{}<CURSOR><SPLIT>' : 'ł',
+	'={<CURSOR><SPLIT>}' : 'ō',
+	'b{<CURSOR><SPLIT>}' : 'o',
+	'.{<CURSOR><SPLIT>}' : 'ȯ',
+	'd{<CURSOR><SPLIT>}' : 'ụ',
+	'r{<CURSOR><SPLIT>}' : 'å',
+	'u{<CURSOR><SPLIT>}' : 'ŏ',
+	'v{<CURSOR><SPLIT>}' : 'š',
+	't{<CURSOR><SPLIT>}' : 'o͡o',
+	'o{}<CURSOR><SPLIT>' : 'ø',
 == ENDTEMPLATE ==
 
-== Text.textcomp == expandmenu, insert, map:ttc, sc:c ==
+== Text.accents == expandmenu, visual, insert, map:tac, sc:a ==
+|PickList( 'choose', 'textaccents' )|
+\|KEY|
+== ENDTEMPLATE ==
+
+SetExpansion ( 'Text.accents', '\|KEY:T|', '|VALUE|' )
+
+§ -------------------------------------------------------------
+§  textcomp chars.
+§ -------------------------------------------------------------
+== LIST: textcomp == dict ==
+	'asciiacute'  : '´',
+	'asciitilde'  : '~',
+	'backslash'   : '\',
+	'bullet'      : '•',
+	'celsius'     : '℃',
+	'copyright'   : '©',
+	'dagger'      : '†',
+	'degree'      : '°',
+	'div'         : '÷',
+	'dollar'      : '$',
+	'euro'        : '€',
+	'onehalf'     : '½',
+	'perthousand' : '؉',
+	'pm'          : '±',
+	'registered'  : '®',
+	'section'     : '§',
+	'tildelow'    : '~',
+	'times'       : '⨉',
+	'trademark'   : '™',
+== ENDTEMPLATE ==
+
+== Text.textcomp == expandmenu, expandleft:key, expandright:value, insert, map:ttc, sc:c ==
 |PickList( 'choose', 'textcomp' )|
-\text|PICK|<CURSOR>
+\text|KEY|<CURSOR>
 == ENDTEMPLATE ==
 
 == SEP: Text.sep1 == 

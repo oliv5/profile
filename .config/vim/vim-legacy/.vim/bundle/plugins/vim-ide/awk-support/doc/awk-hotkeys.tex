@@ -3,14 +3,15 @@
 %%         File:  awk-hotkeys.tex
 %%
 %%  Description:  awk-support.vim : Key mappings for Awk without GUI.
-%%                
-%%                
-%%       Author:  Dr.-Ing. Fritz Mehner
-%%        Email:  mehner.fritz@fh-swf.de
-%%    Copyright:  Copyright (C)  2012-2014  Dr.-Ing. Fritz Mehner  (mehner.fritz@fh-swf.de)
+%%
 %%      Version:  see \Pluginversion
 %%      Created:  20.12.2012
-%%                
+%%     Revision:  29.06.2017
+%%
+%%       Author:  Wolfgang Mehner, wolfgang-mehner@web.de
+%%                (formerly Dr. Fritz Mehner (fgm), mehner.fritz@web.de)
+%%    Copyright:  Copyright (c) 2012-2017, Wolfgang Mehner
+%%
 %%=====================================================================================
 
 %%======================================================================
@@ -28,7 +29,7 @@
 
 \setlength\parindent{0pt}
 
-\newcommand{\Pluginversion}{1.2}
+\newcommand{\Pluginversion}{1.4pre}
 \newcommand{\ReleaseDate}{\today}
 \newcommand{\Rep}{{\scriptsize{[n]}}}
 
@@ -51,8 +52,8 @@
 %%----------------------------------------------------------------------
 %%  hyperref
 %%----------------------------------------------------------------------
-\usepackage[ps2pdf]{hyperref}
-\hypersetup{pdfauthor={Dr.-Ing. Fritz Mehner, FH Südwestfalen, Iserlohn, Germany}}
+\usepackage{hyperref}
+\hypersetup{pdfauthor={Wolfgang Mehner, Germany, wolfgang-mehner@web.de}}
 \hypersetup{pdfkeywords={Vim, Perl}}
 \hypersetup{pdfsubject={Vim-plug-in,  awk-support.vim, hot keys}}
 \hypersetup{pdftitle={Vim-plug-in,  awk-support.vim, hot keys}}
@@ -73,16 +74,15 @@
 \textbf{\textsc{\small{Vim-Plug-in}}}\\
 \textbf{\LARGE{awk-support.vim}}\\
 \textbf{\textsc{\small{Version \Pluginversion}}}\\
-\vspace{5mm}%
+\vspace{1mm}%
 \textbf{\textsc{\Huge{Hot keys}}}\\ 
-\vspace{5mm}%
+\vspace{1mm}%
 Key mappings for Vim and gVim.\\
-Plug-in: http://vim.sourceforge.net\\
-Fritz Mehner (mehner.fritz@fh-swf.de)\\
+{\tiny  \texttt{https://www.vim.org}\hspace{1.5mm}---\hspace{1.5mm}\textbf{Wolfgang Mehner},  \texttt{wolfgang-mehner@web.de}}\\
 \vspace{1.0mm}
 {\normalsize (i)} insert mode, {\normalsize (n)} normal mode, {\normalsize (v)} visual mode\\
-\vspace{4.0mm}
-
+\vspace{1.0mm}
+%
 %%======================================================================
 %%  table, left part				[[[1
 %%======================================================================
@@ -93,6 +93,7 @@ Fritz Mehner (mehner.fritz@fh-swf.de)\\
 %%----------------------------------------------------------------------
 \hline 
 \multicolumn{2}{|r|}{\textsl{\textbf{H}elp}}\\[1.0ex]
+\hline \verb'\he'   & English dictionary                     \hfill (n,i)\\
 \hline \verb'\hm'   & display the Awk manual                 \hfill (n,i)\\
 \hline \verb'\hp'   & help (plug-in)                         \hfill (n,i)\\
 \hline 
@@ -106,11 +107,12 @@ Fritz Mehner (mehner.fritz@fh-swf.de)\\
 \hline     \verb'\cs'   & set end-of-line comment col.      \hfill (n)      \\
 %
 \hline \Rep\verb'\cc'   & code $\leftrightarrow$ comment    \hfill (n, i, v)\\
-\hline     \verb'\cu'   & uncomment code block              \hfill (n, i, v)\\
+\hline     \verb'\co'   & uncomment code block              \hfill (n, i, v)\\
 %
 \hline     \verb'\cfr'  & frame comment                     \hfill (n, i)   \\
 \hline     \verb'\cfu'  & function description              \hfill (n, i)   \\
-\hline     \verb'\ch'   & file header                       \hfill (n, i)   \\
+\hline     \verb'\ch'   & file description                  \hfill (n, i)   \\
+\hline     \verb'\csh'  & shebang                           \hfill (n, i)   \\
 \hline     \verb'\cd'   & date                              \hfill (n, i)   \\
 \hline     \verb'\ct'   & date \& time                      \hfill (n, i)   \\
 \hline     \verb'\ck'   & keyword comments                  \hfill (n, i)   \\
@@ -167,26 +169,6 @@ Fritz Mehner (mehner.fritz@fh-swf.de)\\
 \hline \verb'\fa ' & \texttt{isarray()}                      \hfill (n, i, v)\\
 \hline
 %%----------------------------------------------------------------------
-%%  snippet menu
-%%----------------------------------------------------------------------
-\hline
-\multicolumn{2}{|r|}{\textsl{S\textbf{n}ippet}}                \\[1.0ex]
-\hline \verb'\nr'  & read code snippet         \hfill (n, i)   \\
-\hline \verb'\nv'  & view code snippet         \hfill (n, i)   \\
-\hline \verb'\nw'  & write code snippet        \hfill (n, i, v)\\
-\hline \verb'\ne'  & edit code snippet         \hfill (n, i)   \\
-\hline
-%
-\end{tabular}\\
-%%~~~~~ TABULAR :  end  ~~~~~~~~~~
-%
-%%======================================================================
-%%  table, right part				[[[1
-%%======================================================================
-%
-%%~~~~~ TABULAR : begin ~~~~~~~~~~
-\begin{tabular}[]{|p{11mm}|p{62mm}|}
-%%----------------------------------------------------------------------
 %%  menu regex menu
 %%----------------------------------------------------------------------
 \hline
@@ -206,6 +188,33 @@ Fritz Mehner (mehner.fritz@fh-swf.de)\\
 \multicolumn{2}{|r|}{\textsl{\textbf{S}pecial Variables}}            \\[1.0ex]
 \hline \verb'\va'   & built-in variables, auto-set        \hfill (n, i)\\
 \hline \verb'\vm'   & built-in variables, user-modifiable \hfill (n, i)\\
+\hline
+%
+\end{tabular}\\
+%%~~~~~ TABULAR :  end  ~~~~~~~~~~
+%
+%%======================================================================
+%%  table, right part				[[[1
+%%======================================================================
+%
+%%~~~~~ TABULAR : begin ~~~~~~~~~~
+\begin{tabular}[]{|p{11mm}|p{62mm}|}
+%%----------------------------------------------------------------------
+%%  snippet menu
+%%----------------------------------------------------------------------
+\hline
+\multicolumn{2}{|r|}{\textsl{S\textbf{n}ippet}}                \\[1.0ex]
+\hline \verb'\nr'  & read code snippet         \hfill (n, i)   \\
+\hline \verb'\nv'  & view code snippet         \hfill (n, i)   \\
+\hline \verb'\nw'  & write code snippet        \hfill (n, i, v)\\
+\hline \verb'\ne'  & edit code snippet         \hfill (n, i)   \\
+%
+\hline     \verb'\ntl' & edit local templates      \hfill (n, i)\\
+\hline     \verb'\ntc' & edit custom templates     \hfill (n, i)\\
+\hline     \verb'\ntp' & edit personal templates   \hfill (n, i)\\
+\hline     \verb'\ntr' & reread the templates      \hfill (n, i)\\
+\hline     \verb'\ntw' & template setup wizard     \hfill (n, i)\\
+\hline     \verb'\nts' & choose template style     \hfill (n, i)\\
 \hline
 %%----------------------------------------------------------------------
 %%  menu run

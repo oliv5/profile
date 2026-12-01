@@ -450,7 +450,7 @@ if !exists('g:loaded_cctree') && !empty(glob(expand("~/.vim/bundle/cctree")))
 
 	" Additionnal keymap
 	nnoremap <silent> <c-d>		<NOP>
-	nnoremap <c-d><c-l><c-l>  	:call <SID>LoadCCtreeDb([g:cscope_db])<CR>
+	nnoremap <c-d><c-l><c-l>  	:call <SID>LoadCCtreeDb(g:cscope_db)<CR>
 	nnoremap <c-d><c-c><c-c>	:CCTreeWindowToggle<CR>
     nnoremap <C-d><C-r> 		:CCTreeTraceReverse <C-R>=expand("<cword>")<CR><CR>
     vnoremap <C-d><C-r> 		"+y:CCTreeTraceReverse <C-R>"<CR>
@@ -612,7 +612,7 @@ if !exists('g:loaded_dirdiff') && !empty(glob(expand("~/.vim/bundle/vim-dirdiff"
 	let g:DirDiffTextOnlyIn = "Only in "                " Diff tool "Only in" text
 
 	" Key mapping
-	nnoremap <silent><leader>d  :DirDiff\
+	nnoremap <leader>d  :DirDiff<Space>
 endif
 
 
@@ -640,8 +640,11 @@ endif
 " *******************************************************
 if !exists('loaded_commentary') && !empty(glob(expand("~/.vim/bundle/vim-commentary")))
 	" Options
-	autocmd FileType c,cpp set commentstring=//%s
-	autocmd FileType py,sh set commentstring=#%s
+	augroup vimrc_commentary
+		autocmd!
+		autocmd FileType c,cpp setlocal commentstring=//%s
+		autocmd FileType python,sh setlocal commentstring=#%s
+	augroup END
 	" Key mapping
 	FnNoremap <c-q>		:normal gcc<CR>
 	snoremap <c-q>		<c-o>:normal gcc<CR>
@@ -652,7 +655,7 @@ endif
 " } Vim IDE plugins {
 " https://github.com/WolfgangMehner/vim-plugins
 " *******************************************************
-if !exists('g:C_Version') && !empty(glob(expand("~/.vim/bundle/vim-plugins")))
+if !exists('g:C_Version') && !empty(glob(expand("~/.vim/bundle/vim-ide")))
 	" Options
 	let g:C_Ctrl_j = 'off'
 endif
@@ -699,7 +702,7 @@ if !exists('loaded_scratch') && !empty(glob(expand("~/.vim/bundle/scratch.vim"))
 	" Options
 	let g:scratch_disable = 0
 	" Key mapping
-	noremap <localleader>c	<plug>(scratch-insert-reuse)
+	nmap <localleader>c	<plug>(scratch-insert-reuse)
 endif
 
 
@@ -711,12 +714,11 @@ endif
 if !exists('loaded_ansiesc') && !empty(glob(expand("~/.vim/bundle/vim-plugin-AnsiEsc")))
 	let loaded_ansiesc = 1
 	" Options
-	let g:no_plugin_maps = 1
 	let g:no_cecutil_maps = 1
 	let g:no_drchip_menu = 1
 	let g:no_ansiesc_menu = 1
 	" Key mapping
-	FnNoremap <leader>a	:AnsiEsc<CR>
+	nnoremap <leader>a	:AnsiEsc<CR>
 endif
 
 
@@ -729,20 +731,23 @@ if !exists('loaded_uncrustify') && !empty(glob(expand("~/.vim/bundle/vim-uncrust
 	" Options
 	let g:uncrustify_cfg_file_path = shellescape(fnamemodify('~/.config/uncrustify/default.cfg', ':p'))
 	" Key mapping
-	autocmd FileType c noremap <buffer> <leader>u :call Uncrustify('c')<CR>
-	autocmd FileType c vnoremap <buffer> <leader>u :call RangeUncrustify('c')<CR>
-	autocmd FileType cpp noremap <buffer> <leader>u :call Uncrustify('cpp')<CR>
-	autocmd FileType cpp vnoremap <buffer> <leader>u :call RangeUncrustify('cpp')<CR>
-	autocmd FileType java noremap <buffer> <leader>u :call Uncrustify('java')<CR>
-	autocmd FileType java vnoremap <buffer> <leader>u :call RangeUncrustify('java')<CR>
-	autocmd FileType cs noremap <buffer> <leader>u :call Uncrustify('cs')<CR>
-	autocmd FileType cs vnoremap <buffer> <leader>u :call RangeUncrustify('cs')<CR>
-	autocmd FileType d noremap <buffer> <leader>u :call Uncrustify('d')<CR>
-	autocmd FileType d vnoremap <buffer> <leader>u :call RangeUncrustify('d')<CR>
-	autocmd FileType oc noremap <buffer> <leader>u :call Uncrustify('oc')<CR>
-	autocmd FileType oc vnoremap <buffer> <leader>u :call RangeUncrustify('oc')<CR>
-	autocmd FileType oc+ noremap <buffer> <leader>u :call Uncrustify('oc+')<CR>
-	autocmd FileType oc+ vnoremap <buffer> <leader>u :call RangeUncrustify('oc+')<CR>
+	augroup vimrc_uncrustify
+		autocmd!
+		autocmd FileType c noremap <buffer> <leader>u :call Uncrustify('c')<CR>
+		autocmd FileType c vnoremap <buffer> <leader>u :call RangeUncrustify('c')<CR>
+		autocmd FileType cpp noremap <buffer> <leader>u :call Uncrustify('cpp')<CR>
+		autocmd FileType cpp vnoremap <buffer> <leader>u :call RangeUncrustify('cpp')<CR>
+		autocmd FileType java noremap <buffer> <leader>u :call Uncrustify('java')<CR>
+		autocmd FileType java vnoremap <buffer> <leader>u :call RangeUncrustify('java')<CR>
+		autocmd FileType cs noremap <buffer> <leader>u :call Uncrustify('cs')<CR>
+		autocmd FileType cs vnoremap <buffer> <leader>u :call RangeUncrustify('cs')<CR>
+		autocmd FileType d noremap <buffer> <leader>u :call Uncrustify('d')<CR>
+		autocmd FileType d vnoremap <buffer> <leader>u :call RangeUncrustify('d')<CR>
+		autocmd FileType objc noremap <buffer> <leader>u :call Uncrustify('oc')<CR>
+		autocmd FileType objc vnoremap <buffer> <leader>u :call RangeUncrustify('oc')<CR>
+		autocmd FileType objcpp noremap <buffer> <leader>u :call Uncrustify('oc+')<CR>
+		autocmd FileType objcpp vnoremap <buffer> <leader>u :call RangeUncrustify('oc+')<CR>
+	augroup END
 endif
 
 
@@ -777,8 +782,8 @@ if !exists('g:loaded_gutentags') && !empty(glob(expand("~/.vim/bundle/vim-gutent
 	\	'markers': {
 	\		'.git': 'git ls-files',
 	\		'.svn': 'svn ls -R',
-	\		'*' : 'rg --files'
 	\	},
+	\	'default': 'rg --files',
 	\}
 
 	let g:gutentags_modules += [ 'ctags' ]
@@ -911,12 +916,9 @@ endif
 " https://clang.llvm.org/docs/ClangFormat.html
 " *******************************************************
 if filereadable('/usr/share/vim/addons/syntax/clang-format.py')
-	if has('python')
-		map <C-L> :pyf <path-to-this-file>/clang-format.py<CR>
-		imap <C-L> <c-o>:pyf <path-to-this-file>/clang-format.py<CR>
-	elseif has('python3')
-		map <C-L> :py3f <path-to-this-file>/clang-format.py<CR>
-		imap <C-L> <c-o>:py3f <path-to-this-file>/clang-format.py<CR>
+	if has('python3')
+		noremap <C-L> :py3f /usr/share/vim/addons/syntax/clang-format.py<CR>
+		inoremap <C-L> <c-o>:py3f /usr/share/vim/addons/syntax/clang-format.py<CR>
 	endif
 endif
 

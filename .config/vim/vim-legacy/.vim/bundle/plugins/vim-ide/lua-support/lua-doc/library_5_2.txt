@@ -178,8 +178,6 @@
 	"call" : func, ...
 	"tostring" : value
 	"gc" : udata
-
-	new:
 	"ipairs" : value
 	"pairs" : value
 

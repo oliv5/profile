@@ -7,33 +7,67 @@ on:
       - master
 
 jobs:
-  test:
+  lint:
+    runs-on: ubuntu-latest
+    name: Lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  test-unit:
+    runs-on: ubuntu-latest
+    name: Unit Tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: PYTHONPATH=pythonx uv run pytest pythonx/UltiSnips/test_*.py
+
+  test-vim:
     runs-on: ubuntu-latest
     strategy:
      fail-fast: false
      matrix:
       include:
-        - { vim_version: "8.1", python_image: "3.7-stretch", tag: "vim_81_py37" }
-        - { vim_version: "8.2", python_image: "3.7-stretch", tag: "vim_82_py37" }
-        - { vim_version: "git", python_image: "3.7-stretch", tag: "vim_git_py37" }
+        - { vim_version: "9.1.0000", python_image: "3.11-bookworm", tag: "vim_91_py311" }
+        - { vim_version: "9.2.0000", python_image: "3.11-bookworm", tag: "vim_92_py311" }
+        - { vim_version: "git", python_image: "3.11-bookworm", tag: "vim_git_py311" }
 
-        - { vim_version: "8.1", python_image: "3.8-buster", tag: "vim_81_py38" }
-        - { vim_version: "8.2", python_image: "3.8-buster", tag: "vim_82_py38" }
-        - { vim_version: "git", python_image: "3.8-buster", tag: "vim_git_py38" }
+        - { vim_version: "9.1.0000", python_image: "3.12-bookworm", tag: "vim_91_py312" }
+        - { vim_version: "9.2.0000", python_image: "3.12-bookworm", tag: "vim_92_py312" }
+        - { vim_version: "git", python_image: "3.12-bookworm", tag: "vim_git_py312" }
 
-        - { vim_version: "8.1", python_image: "3.9-buster", tag: "vim_81_py39" }
-        - { vim_version: "8.2", python_image: "3.9-buster", tag: "vim_82_py39" }
-        - { vim_version: "9.0", python_image: "3.9-buster", tag: "vim_90_py39" }
-        - { vim_version: "git", python_image: "3.8-buster", tag: "vim_git_py39" }
+        # Vim 9.1 prior to 417 hangs forever with python 3.13+ due to a bug
+        # fixed here: https://github.com/vim/vim/issues/14776.
+        - { vim_version: "9.1.0417", python_image: "3.13-bookworm", tag: "vim_91_py313" }
+        - { vim_version: "9.2.0000", python_image: "3.13-bookworm", tag: "vim_92_py313" }
+        - { vim_version: "git", python_image: "3.13-bookworm", tag: "vim_git_py313" }
 
-        # Vim 8.1 and 8.2 do not build with python 3.10.
-        - { vim_version: "9.0", python_image: "3.10-buster", tag: "vim_90_py310" }
-        - { vim_version: "git", python_image: "3.10-buster", tag: "vim_git_py310" }
+        - { vim_version: "9.1.0417", python_image: "3.14-bookworm", tag: "vim_91_py314" }
+        - { vim_version: "9.2.0000", python_image: "3.14-bookworm", tag: "vim_92_py314" }
+        - { vim_version: "git", python_image: "3.14-bookworm", tag: "vim_git_py314" }
 
-    name: Build & Test using Docker
+    name: Vim ${{ matrix.vim_version }} / Python ${{ matrix.python_image }}
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       - name: Build the image
         run: docker build -t ultisnips:${{ matrix.tag }} --build-arg PYTHON_IMAGE=${{ matrix.python_image }} --build-arg VIM_VERSION=${{ matrix.vim_version }} .
       - name: Run the tests
         run: docker run --rm -t ultisnips:${{ matrix.tag }} docker/run_tests.sh
+
+  test-nvim:
+    runs-on: ubuntu-latest
+    strategy:
+     fail-fast: false
+     matrix:
+      include:
+        - { nvim_version: "0.12.0", python_image: "3.13-bookworm", tag: "nvim_0120_py313" }
+
+    name: Neovim ${{ matrix.nvim_version }} / Python ${{ matrix.python_image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t ultisnips:${{ matrix.tag }} -f Dockerfile.nvim --build-arg PYTHON_IMAGE=${{ matrix.python_image }} --build-arg NVIM_VERSION=${{ matrix.nvim_version }} .
+      - name: Run the tests
+        run: docker run --rm -t ultisnips:${{ matrix.tag }} docker/run_tests_nvim.sh

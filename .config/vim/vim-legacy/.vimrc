@@ -272,18 +272,21 @@ filetype on           " enable filetype detection:
 
 " C-like: automatic indentation
 "autocmd! FileType c,cc,cpp,slang set cindent tabstop=4 expandtab
-autocmd! FileType c,cc,cpp,slang set cindent
+augroup vimrc_filetype
+	autocmd!
+	autocmd FileType c,cc,cpp,slang setlocal cindent
 
-" C: allow comments starting in the middle of a line
-autocmd! FileType c set formatoptions+=ro
+	" C: allow comments starting in the middle of a line
+	autocmd FileType c setlocal formatoptions+=ro
 
-" Python: no tab to space, enable auto indentation
-"autocmd! FileType python set noexpandtab tabstop=4 smartindent
-autocmd! FileType python set noexpandtab smartindent
+	" Python: no tab to space, enable auto indentation
+	"autocmd! FileType python set noexpandtab tabstop=4 smartindent
+	autocmd FileType python setlocal noexpandtab smartindent
 
-" Makefile: no tab to space, tab width 4 chars
-"autocmd! FileType make set noexpandtab shiftwidth=4
-autocmd! FileType make set noexpandtab
+	" Makefile: no tab to space, tab width 4 chars
+	"autocmd! FileType make set noexpandtab shiftwidth=4
+	autocmd FileType make setlocal noexpandtab
+augroup END
 
 " Word/line wrap options
 set nowrap              " No wrap by default

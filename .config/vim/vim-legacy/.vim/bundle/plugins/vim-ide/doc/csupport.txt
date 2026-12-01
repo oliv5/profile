@@ -1,9 +1,11 @@
-*csupport.txt*                  C/C++ Support                   July 06 2014
+*csupport.txt*                  C/C++ Support                      Nov 22 2020
 
-C/C++ Support                                           *c-support* *csupport*
-                             Plugin version 6.1.2pre
+C/C++ Support                                            *c-support* *csupport*
+
+                            Plug-in version 6.2.1beta
                         for Vim version 7.0 and above
-                       Fritz Mehner  <mehner@fh-swf.de>
+                   Wolfgang Mehner <wolfgang-mehner@web.de>
+                (formerly Fritz Mehner <mehner.fritz@web.de>)
 
 C/C++-IDE for Vim/gVim. It is written to considerably speed up writing code in
 a consistent style.  This is done by inserting complete statements,idioms,
@@ -15,7 +17,7 @@ keystroke.
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ++  The plug-in version 6.0+ is a rewriting of version 5.19+.               ++
 ++  The versions 5.0+ are based on a new and more powerful template system  ++
-++  (please see  |template-support| for more information).                    ++
+++  (please see  |template-support| for more information).                  ++
 ++  The template syntax has changed!                                        ++
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -28,7 +30,7 @@ keystroke.
  1.1.4   Comment to code                        |csupport-comm-to-code|
  1.1.5   Toggle non-C comments                  |csupport-comm-non-c|
  1.1.6   Frame comments, file header, ...       |csupport-comm-frame|
- 1.1.7   File section comments         ..       |csupport-comm-sections|
+ 1.1.7   File section comments                  |csupport-comm-sections|
  1.1.8   Keyword comment, special comment       |csupport-comm-keyword|
  1.1.9   Macros                                 |csupport-comm-macros|
  1.1.10  Date and date+time                     |csupport-comm-date|
@@ -85,7 +87,8 @@ keystroke.
  5.3    Templates                               |csupport-templates-names|
  5.3.1  Template definition                     |csupport-templates-definition|
  5.3.2  The jump tags <+text+> etc.             |csupport-templates-jumptags|
- 5.3.3  Command Ctrl-j                          |csupport-Ctrl-j|
+ 5.3.3  Command Ctrl-j                          |csupport-CTRL-J|
+ 5.4    File Skeletons                          |csupport-file-skeleton|
  5.5    Binding a style to a file extension     |csupport-templates-bind|
  6.    C/C++ Dictionaries                       |csupport-dictionary|
  7.    Extend ctags                             |csupport-ctags|
@@ -734,24 +737,23 @@ Nearly all menu entries insert code snippets or comments. All these stuff is
 taken from template files and can be changed by the user to meet his
 requirements (see|csupport-templates|on how to use the template system).
 
-The menu item 'edit local templates' opens the main template file in a local
-plugin installation. This is usually the file
-'~/.vim/c-support/templates/Templates'.  There may be dependent files
-loaded from the main file.  Now change whatever file you want, save it, and
-click on the menu item 'reread templates' to read in the file(s) and to
-rebuild the internal representation of the templates.
+The menu items 'edit ... templates' open various template files. The stock
+templates are usually located in the "local" template file: >
+  ~/.vim/c-support/templates/Templates
+The template files named "custom" and "personal" can be used for
+customization, which avoids editing the stock templates.
+There may be dependent files loaded from the main files. Change whatever file
+you want, save it, and click on the menu item 'reread templates' to read in
+the file(s) and to rebuild the internal representation of the templates.
 
 Template browser
 ----------------
-Under a GUI a file requester will be put up. Without GUI the filename will be
-read from the command line. You can change this behavior by setting a global
-variable in your ~/.vimrc :
+When editing a template file, it is selected via |:Explore|. You can change
+this behavior by setting a global variable in your ~/.vimrc (see
+|g:Templates_TemplateBrowser|):
 >
- let g:C_GuiTemplateBrowser = 'explorer'
+  let g:Templates_TemplateBrowser = 'browse'
 <
-The default value is 'gui'. 'explorer' will start the file explorer
-(see help|:Explore|). To use the commandline asign 'commandline'.
-
 Template Style
 --------------
 The template system supports different template styles. If there are more than
@@ -832,11 +834,9 @@ The filename extension for an object file can be set in ~.vimrc :
 The default is '.o' ('.obj' for Windows).
 
 LINK
-'link' makes an executable from the current buffer. If the buffer is not
-saved, or no object is available or the object is older then the source step
-'save and compile' is executed first.
-The linkging will only be tried if the current buffer contains a main
-function.
+'link' makes an executable from the current buffer.  The buffer will be saved
+first if necessary.  The linking will only be tried if the current buffer
+contains a main function. No object file will be created.
 
 The behavior of the compiler / linker is determined by the options assigned to
 the variables described in |csupport-custom-glob-vars| (4.group).
@@ -847,9 +847,10 @@ Note: The source is first compiled using the settings g:C_CFlags and then
   only. The same holds for g:C_CplusCFlags and g:C_CplusLFlags.
 
 RUN
-'run' runs the executable with the same name  as the current buffer. If the
-buffer is not saved, or no executable is available or the executable is older
-then the source steps 'save and compile' and 'link' are executed first.
+'run' runs the executable with the same name as the current buffer.  The
+buffer will be saved first if necessary.  'run' makes an executable from the
+current buffer if none is available.  The linking will only be tried if the
+current buffer contains a main function. No object file will be craeted.
 
 The filename extension for an executable can be set in ~.vimrc :
 >
@@ -1040,7 +1041,7 @@ The first (uppercase) item shows the current method.  The default is 'vim'.
 This can be changed by setting the variable g:C_OutputGvim to another value.
 Possible values are 'vim', 'buffer' and 'xterm' .
 
-The xterm defaults can be set in ~/.vimrc by the variable g:C_XtermDefaults .
+The xterm defaults can be set in ~/.vimrc by the variable g:Xterm_Options .
 The default is "-fa courier -fs 12 -geometry 80x24" :
   font name     : -fa courier
   font size     : -fs 12
@@ -1066,7 +1067,8 @@ To switch the make tool box off add the following line to the file .vimrc
 >
   let g:C_UseTool_make  = 'no'
 <
-The hotkeys for the make tool are defined in the file ~/.vim/ftplugin/c.vim .
+The maps for the make tool can be defined in the file '~/.vim/ftplugin/c.vim'.
+Compare the example filetype plug-in 'c-support/rc/c.vim'.
 
 1.8.2 Other Tools                                   *csupport-toolbox-others*
 
@@ -1103,31 +1105,22 @@ reference manuals must be installed (usually man(1) for Linux/Unix, see
 
 English dictionary
 ------------------
-The menu item 'english' opens an online dictionary for the word under the
+The menu item 'English' opens an online dictionary for the word under the
 cursor.
 
 Doxygen reference
 -----------------
-The menu item 'doxygen cmd' opens the online reference for the Doxygen command
+The menu item 'Doxygen' opens the online reference for the Doxygen command
 under the cursor.
 
 ------------------------------------------------------------------------------
 
-Under Windows, the browser for opening the online documentation has to be
-configured. To set the executable, the template library has to be modified.
-In case of a local installation (the default), choose:
-  C/C++ -> Snippets -> edit local templates
-and for a global installation:
-  C/C++ -> Snippets -> edit global templates
-Open the main template file 'Templates' and uncomment the line >
- §SetMacro( 'HELP_BROWSER', '"C:\Program Files\Mozilla Firefox\firefox.exe"' )
-by removing the leading '§' >
- SetMacro( 'HELP_BROWSER', '"C:\Program Files\Mozilla Firefox\firefox.exe"' )
-Then set the right executable. Mind the double quotes which escape the name of
-the executable.
-Finally, reread the template library using:
-  C/C++ -> Snippets -> reread templates
-
+The browser for opening the online documentation, or the English dictionary,
+can be configured by setting a global variable in your ~/.vimrc (see
+|g:Templates_InternetBrowserExec| and |g:Templates_InternetBrowserFlags|):
+>
+  let g:Templates_InternetBrowserExec = 'firefox'
+<
 ------------------------------------------------------------------------------
 1.10  MENU 'Doxygen'                                        *csupport-doxygen*
 ------------------------------------------------------------------------------
@@ -1169,17 +1162,14 @@ respect the column set by 'Comments->set end-of-line com. col' (see
 
 1.10.1  ENABLING THE MENU                            *csupport-doxygen-enable*
 
-The 'Doxygen' submenu is disabled by default. To enable it, the template
-library has to be modified. In case of a local installation (the default),
-choose:
-  C/C++ -> Snippets -> edit local templates
-and for a global installation:
-  C/C++ -> Snippets -> edit global templates
-Open the main template file 'Templates' and uncomment the line >
-  §IncludeFile( 'doxygen.template' )
-by removing the leading '§' >
-  IncludeFile( 'doxygen.template' )
-After a restart of the editor, the 'Doxygen' menu will appear.
+The 'Doxygen' submenu is disabled by default. To enable it, the Doxygen
+templates have to be added to the template library. Find out the path where
+the plug-in is installed (<PATH_TO_PLUG>/plugin/c.vim) and add this line to
+the .vimrc: >
+  call mmtemplates#config#Add ( 'C', '<PATH_TO_PLUG>/c-support/templates/doxygen.templates', 'Doxygen', 'ntd' )
+The first parameter adds the file to your C templates, the second is the path.
+The remaining two optional parameters specify the symbolic name for these
+templates and the map to edit them. The map is '\ntd' in this example.
 
 ==============================================================================
 2.  USAGE WITHOUT GUI  (Vim)                              *csupport-usage-vim*
@@ -1238,18 +1228,19 @@ Legend:  (i) insert mode, (n) normal mode, (v) visual mode
 
   -- Statements ---------------------------------------------------------
 
+     \sfo      for { ; ; }                         (n,v,i)
+     \sfr      for { : }   (range-based)           (n,v,i)
      \sd       do { } while                        (n,v,i)
-     \sf       for                                 (n,i)
-     \sfo      for { }                             (n,v,i)
-     \si       if                                  (n,i)
+     \sw       while { }                           (n,v,i)
+
      \sif      if { }                              (n,v,i)
-     \sie      if else                             (n,v,i)
-     \sife     if { } else { }                     (n,v,i)
-     \se       else { }                            (n,v,i)
-     \sw       while                               (n,i)
-     \swh      while { }                           (n,v,i)
+     \sie      if { } else { }                     (n,v,i)
+     \sei      else if { }                         (n,v,i)
+     \sel      else { }                            (n,v,i)
+
      \ss       switch                              (n,v,i)
      \sc       case                                (n,i)
+
      \sb       {}                                  (n,v,i)
 
   -- Idioms -------------------------------------------------------------
@@ -1308,8 +1299,13 @@ Legend:  (i) insert mode, (n) normal mode, (v) visual mode
      \nc       clear  prototype(s)                 (n,i)
      \ns       show   prototype(s)                 (n,i)
 
+     \ntg      edit global template file           (n,i)
      \ntl      edit local templates                (n,i)
+     \ntc      edit custom template file           (n,i)
+     \ntp      edit personal template file         (n,i)
      \ntr      reread templates                    (n,i)
+     \ntw      template setup wizard               (n,i)
+     \nts      choose style                        (n,i)
      \njt      include jump tags                   (n,i)
 
   -- C++ ----------------------------------------------------------------
@@ -1414,7 +1410,7 @@ The hotkeys are defined in the file type plugin  c.vim.  All hotkeys from the
 non-GUI mode also work for gVim (see |csupport-usage-vim|).
 
 Shift-F2 can be used to switch between source files and header files if the
-plugin a.vim (http://vim.sourceforge.net/scripts/script.php?script_id=31) is
+plugin a.vim (https://www.vim.org/scripts/script.php?script_id=31) is
 present.  To suppress the creation of a new header file when switching from a
 source file the file ~/.vimrc should contain a line
 >
@@ -1449,11 +1445,11 @@ Several global variables are checked by the script to customize it:
  g:C_CodeCheckOptions       '-K13'
  g:C_CodeSnippets           plugin_dir.'/c-support/codesnippets/'
  g:C_Ctrl_j                 'on'
+ g:C_CustomTemplateFile     $HOME.'/.vim/templates/c.templates'
  g:C_Debugger               'gdb'
  g:C_Dictionary_File        ''
  g:C_GlobalTemplateFile     plugin_dir.'c-support/templates/Templates'
  g:C_GuiSnippetBrowser      'gui'
- g:C_GuiTemplateBrowser     'gui'
  g:C_InsertFileHeader       'yes'
  g:C_LFlags                 '-Wall -g -O0'
  g:C_Libs                   '-lm'
@@ -1462,7 +1458,6 @@ Several global variables are checked by the script to customize it:
  g:C_CreateMenusDelayed     'no'
  g:C_LocalTemplateFile      $HOME.'/.vim/c-support/templates/Templates'
  g:C_MapLeader              '\'
- g:C_MenuHeader             'yes'
  g:C_NonCComment            '#'
  g:C_OutputGvim             'vim'
  g:C_Printheader            "%<%f%h%m%<  %=%{strftime('%x %X')}     Page %N"
@@ -1470,7 +1465,8 @@ Several global variables are checked by the script to customize it:
  g:C_SourceCodeExtensions   'c cc cp cxx cpp CPP c++ C i ii'
  g:C_TypeOfH                'cpp'
  g:C_VimCompilerName        gcc
- g:C_XtermDefaults          '-fa courier -fs 12 -geometry 80x24'
+ g:Xterm_Executable         'xterm'
+ g:Xterm_Options            '-fa courier -fs 12 -geometry 80x24'
 
  Linux/UNIX:
   g:C_CCompiler             'gcc'
@@ -1503,7 +1499,8 @@ The variable plugin_dir will automatically be set to one of the following values
  g:C_CodeSnippets          : The name of the code snippet directory (see
                              |csupport-snippets|).
  g:C_CplusCompiler         : The name of the C++ compiler.
- g:C_Ctrl_j                : hotkey Ctrl-j  'on'/'off' (see |csupport-Ctrl-j|)
+ g:C_Ctrl_j                : hotkey Ctrl-j 'on'/'off' (see |csupport-CTRL-J|)
+ g:C_CustomTemplateFile    : sets the custom template file (see|csupport-templates|)
  g:C_Debugger              : the default debugging: 'gdb', 'kdbg', or 'ddd'
  g:C_Dictionary_File       : The name(s) of the dictionary file(s) used for
                              word completion (see also |csupport-dictionary|)
@@ -1511,17 +1508,15 @@ The variable plugin_dir will automatically be set to one of the following values
                              point required if not empty)
  g:C_GlobalTemplateFile    : sets the global template file (see |csupport-templates|)
  g:C_GuiSnippetBrowser     : code snippet browser: 'gui', 'commandline'
- g:C_GuiTemplateBrowser    : code template browser: 'gui', 'explorer', 'commandline'
  g:C_InsertFileHeader      : insert file prolog in a new file ('yes', 'no')
  g:C_LFlags                : Compiler flags used for linkage.
  g:C_Libs                  : Libraries to link with.
  g:C_LineEndCommColDefault : Default starting column for end-of-line comments.
  g:C_LoadMenus             : Load menus and mappings ("yes", "no") at startup.
  g:C_CreateMenusDelayed    : Load menus only with filetypes 'c' or 'cpp'
- g:C_LocalTemplateFile     : sets the local template file  (see |csupport-templates|)
+ g:C_LocalTemplateFile     : sets the local template file (see |csupport-templates|)
  g:C_Man                   : The name of the man utility.
  g:C_MapLeader             : the map leader for hotkeys (see ||csupport-usage-vim|)
- g:C_MenuHeader            : Switch the submenu header on/off.
  g:C_NonCComment           : comment leader string for a non-C comment
  g:C_ObjExtension          : C/C+ file extension for objects (leading point
                              required if not empty)
@@ -1533,7 +1528,10 @@ The variable plugin_dir will automatically be set to one of the following values
  g:C_SourceCodeExtensions  : filename extensions for C/C++ implementation files
  g:C_TypeOfH               : filetype of header files with extension 'h' (c,cpp)
  g:C_VimCompilerName       : the compiler name used by :compiler
- g:C_XtermDefaults         : the xterm defaults
+ g:Xterm_Executable        : the xterm executable
+ g:Xterm_Options           : the xterm options
+ g:C_XtermDefaults         : the xterm options
+                             (included for backwards compatibility)
 
 To override the default add appropriate assignments to ~/.vimrc .
 The following global variables can be changed on the fly from the Vim command
@@ -1612,41 +1610,36 @@ the following line in '~/.vimrc':
 <
 As *** USER *** :
 
-Create your private snippet directory:
+Use the template setup wizard:
+  C -> Snippets -> template setup wizard
+to create a personalization file and/or a custom template file.
+
+The personalization file will be read by all plug-ins supporting this feature,
+and should contain only information relevant for all template libraries. You
+can set some macros in this file with your personal information in order to
+obtain personalized comments, e.g. something like this:
 >
-  mkdir --parents  ~/.vim/c-support/codesnippets
+ SetMacro( 'AUTHOR',      'Wolfgang Mehner' )
+ SetMacro( 'AUTHORREF',   'wm' )
+ SetMacro( 'EMAIL',       'wolfgang-mehner@web.de' )
+ SetMacro( 'COPYRIGHT',   'Copyright (c) |YEAR|, |AUTHOR|' )
 <
+Use the custom template file for C templates which override the global
+templates or to add new ones.
+
+The old system (before version 6.2), using a "local" template file, >
+  ~/.vim/c-support/templates
+is still supported for backwards compatibility.
+
+Create your private snippet directory: >
+  mkdir --parents  ~/.vim/c-support/codesnippets
 You may want to copy the snippets coming with this plugin (in
 $VIM/vimfiles/c-support/codesnippets) into the new directory or to set a
 link to the global directory.
 
-Create your private template directory:
->
-  mkdir --parents  ~/.vim/c-support/templates
-<
-Create a private template file 'Templates' (compulsory) in this directory to
-overwrite some macros, e.g.
->
- SetMacro( 'AUTHOR',      'Dr. Fritz Mehner' )
- SetMacro( 'AUTHORREF',   'fgm' )
- SetMacro( 'EMAIL',       'mehner.fritz@fh-swf.de' )
- SetMacro( 'ORGANIZATION','FH Südwestfalen, Iserlohn' )
- SetMacro( 'COPYRIGHT',   'Copyright (c) |YEAR|, |AUTHOR|' )
-<
-You can also have local templates which override the global ones. To see a
-messages in this case set a global variable in '~/.vimrc' (Windows: '~\_vimrc'):
->
-  let g:Templates_MapInUseWarn = 0
-<
-The default is '1'.
-
 ==============================================================================
 5.  TEMPLATE FILES AND TAGS                               *csupport-templates*
 ==============================================================================
-
-------------------------------------------------------------------------------
-5.1  TEMPLATE FILES                                 *csupport-templates-files*
-------------------------------------------------------------------------------
 
 Nearly all menu items insert code snippets or comments. All of these are
 contained within template files and can be changed by the user to meet their
@@ -1661,22 +1654,45 @@ The master template file is '$HOME/.vim/c-support/templates/Templates' for
 a user installation and  '$VIM/vimfiles/c-support/templates/Templates' for
 a system-wide installation (see |csupport-system-wide|).
 
-The master template file starts with a macro section followed by templates for
-single menu items or better by including other template files grouping the
+The master template file can be edited itself to adapt the templates/menus to
+the users need.  Alternatively, a custom template file can be added (see
+g:C_CustomTemplateFile), which eliminates the need to edit stock templates.
+The personalization (name, email, ..., date and time format) can be done in a
+special personalization template file. It will be read by all plug-ins which
+support this feature, so it should only contain basic information not
+pertaining to a specific programming language. It can be set up using a
+wizard, which is run by the map \ntw or the menu entry:
+  C/C++ -> Snippets -> template setup wizard
+
+Further template files can be added using the call: >
+  call mmtemplates#config#Add ( 'C', '<PATH>/some.templates', 'example', 'nte' )
+The first parameter adds the file to your C templates, the second is the path.
+The remaining two optional parameters specify the symbolic name for these
+templates and the map to edit them. The map is '\nte' in this example, if the
+standard mapleader is set.
+
+------------------------------------------------------------------------------
+5.1  TEMPLATE FILES                                 *csupport-templates-files*
+------------------------------------------------------------------------------
+
+The master template file starts with various settings followed by templates
+for single menu items or better by including other template files grouping the
 templates according to the menu structure of this plug-in. The master file
-usually looks like this (my settings as an example):
+usually looks like this:
+
+Example:
 >
  § ==========================================================
- §  User Macros
+ §  Settings
  § ==========================================================
 
- SetMacro( 'AUTHOR',      'Dr. Fritz Mehner' )
- SetMacro( 'AUTHORREF',   'fgm' )
- SetMacro( 'COMPANY',     '' )
- SetMacro( 'COPYRIGHT',   'Copyright (c) |YEAR|, |AUTHOR|' )
- SetMacro( 'EMAIL',       'mehner.fritz@fh-swf.de' )
- SetMacro( 'LICENSE',     'GNU General Public License' )
- SetMacro( 'ORGANIZATION','FH Südwestfalen, Iserlohn' )
+ SetMacro( 'AUTHOR',       'YOUR NAME' )
+ SetMacro( 'AUTHORREF',    '' )
+ SetMacro( 'EMAIL',        '' )
+ SetMacro( 'ORGANIZATION', '' )
+ SetMacro( 'COMPANY',      '' )
+ SetMacro( 'COPYRIGHT',    'Copyright (c) |YEAR|, |AUTHOR|' )
+ SetMacro( 'LICENSE',      'GNU General Public License' )
 
  SetStyle( 'C' )
 
@@ -1711,19 +1727,21 @@ usually looks like this (my settings as an example):
 
 Lines starting with a section sign (§) are comments. The section starting with
 >
-  SetMacro( 'AUTHOR',      'Dr. Fritz Mehner' )
+  SetMacro( 'AUTHOR',       'YOUR NAME' )
 <
-assigns values to predefined tags (macros).  Arbitrary user-defined macros are
+assigns values to predefined tags (macros). Arbitrary user-defined macros are
 possible. The macro name must follows the rules for a C language identifier:
-first character letter  or underscore; case matters; digits are allowed
+first character letter or underscore; case matters; digits are allowed
 beginning with the second character.
+Some of the macros assigned here are placeholders, they will be overwritten by
+template files read later on, which contain the user's configuration.
 
 The statement
 >
   IncludeFile( 'c.comments.templates' )
 <
 includes the templates from the file 'c.comments.templates' (in the same
-directory). An absolute path would also be possible.  The statement
+directory). An absolute path would also be possible. The statement
 >
   MenuShortcut( 'Comments',      'c' )
 <
@@ -1752,13 +1770,13 @@ personalize templates.
  <CURSOR>           The cursor position after insertion of a template.
  <+text+>,<-text->  See |csupport-templates-jumptags|.
  {+text+},{-text-}
+ [+text+],[-text-]
 
  <SPLIT>            The split point when inserting in visual mode
                     (see|csupport-templates|)
 
 A dependent template file can start with its own command section. There is no
 need to have all user defined macros in the master file.
-
 
 ------------------------------------------------------------------------------
 5.2.1   USER DEFINED FORMATS FOR DATE AND TIME    *csupport-templates-date*
@@ -1806,11 +1824,15 @@ There are four jump tag types which can be used as jump targets in templates:
  <-text->   Same as the two above. Will be removed if the template is used
  {-text-}   in visual mode.
 
+ [+text+]   The "optional" tag. Serves as a jump tag, but can be deleted using
+            Ctrl-d.
+ [-text-]   Same as above, removed in visual mode.
+
 The text inside the brackets is userdefined and can be empty. The text can be
 composed from letters (uppercase and lowercase), digits, and underscores.
 After the insertion of an template these jump targets will be highlighted.
 
-5.3.3  Command Ctrl-j                                        *csupport-Ctrl-j*
+5.3.3  Command Ctrl-j                                        *csupport-CTRL-J*
 
 Use the command Ctrl-j to jump to the next target. The target will be removed
 and the mode will switched to insertion. Ctrl-j works in normal and in insert
@@ -1828,9 +1850,40 @@ you jump to the target <-IF PART-> and deletes it.  When the block is written
 a Ctrl-j leads you to the else-part.  The target <+ELSE_PART+> disappears and
 you can type on.
 
-==============================================================================
+------------------------------------------------------------------------------
+5.4  FILE SKELETONS                                   *csupport-file-skeleton*
+------------------------------------------------------------------------------
+
+If g:C_InsertFileHeader is set to "yes", templates are automatically inserted
+into new C and C++ files. The lists of templates used to create these file
+skeletons are specified in the template library. They can for example be set
+in the customization file (see |csupport-templates|).
+
+                          *C::FileSkeleton::Header* *Cpp::FileSkeleton::Header*
+                          *C::FileSkeleton::Source* *Cpp::FileSkeleton::Source*
+The file skeletons are controlled via these properties, which can be set in
+one of the template files. For each filetype, the headers and source files can
+be different:
+>
+  SetProperty ( 'C::FileSkeleton::Header',   'Comments.file description header' )
+  SetProperty ( 'C::FileSkeleton::Source',   'Comments.file description impl' )
+  SetProperty ( 'Cpp::FileSkeleton::Header', 'Comments.file description header' )
+  SetProperty ( 'Cpp::FileSkeleton::Source', 'Comments.file description impl' )
+<
+This inserts only comments to describe the file. To disable the insertion for
+one of these types, set the property to an empty string: >
+  SetProperty ( 'C::FileSkeleton::Source', '' )
+In general, these properties are semicolon-separated lists of templates to be
+inserted: >
+  SetProperty ( 'C::FileSkeleton::Source', 'Comments.file description impl; ;Comments.all sections.implementation, C' )
+This will insert the file description and the file section comments (see
+|csupport-comm-sections|). If a space appears as an entry in the list, an
+empty line is inserted: >
+  '...; ;...'
+<
+------------------------------------------------------------------------------
 5.5  BINDING A STYLE TO A FILE EXTENSION             *csupport-templates-bind*
-==============================================================================
+------------------------------------------------------------------------------
 
 You can bind the existing styles to one or more filename extensions. To do so
 assign a Dictionary to the global variable g:C_Styles in '~/.vimrc' :
@@ -1986,8 +2039,8 @@ See |folding| for more information on folding.
 9.  Additional Mappings                                 *csupport-ad-mappings*
 ==============================================================================
 
-There are a few additional filetype specific key mappings defined in
-'~/.vim/ftplugin/c.vim'.
+Additional mappings can be defined in the file '~/.vim/ftplugin/c.vim'.
+Compare the example filetype plug-in 'c-support/rc/c.vim'.
 
 Complete a classical C comment: '/*' => '/* | */' (modes: i,v).
 
@@ -2002,15 +2055,16 @@ Open a block (modes: i,v):
               }
 In visual mode the content of the new block will be indented.
 
-The file customization.cpp.vim provides additional insert mode mappings to
-facilitate writting cin and cout statements, e.g.
+The file 'c-support/rc/cpp.vim' provides additional insert mode mappings to
+facilitate writing cin and cout statements, e.g.
 >
-  '<<'    -> ' << |'
-  '<<"'   -> ' << "|" '
-  '<<;'   -> ' << "|\n";'
-  '>>'    -> ' >> |'
+  '<<'   ->  ' << |'
+  '<<"'  ->  ' << "|" '
+  '<<;'  ->  ' << "|\n";'
+  '>>'   ->  ' >> |'
 <
-Copy this file to ~/.vim/ftplugin and rename it to 'cpp.vim'.
+Copy the files 'c-support/rc/c.vim' or 'c-support/rc/cpp.vim'
+to '~/.vim/ftplugin'.
 
 ==============================================================================
 10.  WINDOWS PARTICULARITIES                                *csupport-windows*
@@ -2091,6 +2145,18 @@ directory):
 * Splint and/or CodeCheck menu item not visible.
   - The program is not installed or not found (path not set) or not executable.
 
+* External programs (compiler, make, cmake, ...) are not running.
+  - Are they executable from the command line?
+  - Is the $PATH variable set correctly?
+  - Are the settings correct? See:
+      :help |csupport-custom-glob-vars|
+    Compare the documentation of the toolbox, such as |toolbox-cmake-issues|,
+    |toolbox-doxygen-issues|
+  - Under Windows, make sure the options 'shell', 'shellcmdflag',
+    'shellquote', and 'shellxquote' are set correctly. If "cmd.exe" is used as
+    the 'shell', 'shellxquote' must be set to a double quote:
+      :set shellxquote=\"
+
 * Code incorrectly indented after template insertion. The indentation may be
   incorrect inside blocks,  if the <CURSOR> tag also appears inside the block.
   See |template-support-templ-tags| for a detailed explanation.
@@ -2098,7 +2164,8 @@ directory):
 ==============================================================================
 13.  RELEASE NOTES                                    *csupport-release-notes*
 ==============================================================================
+
 See file c-support/doc/ChangeLog .
 
 ==============================================================================
-vim:tw=78:noet:ts=2:ft=help:norl:expandtab:
+vim:tw=78:expandtab:ts=2:ft=help:norl:

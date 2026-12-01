@@ -64,7 +64,7 @@ endfunction
 function! coc#util#path_replace_patterns() abort
   if has('win32unix') && exists('g:coc_cygqwin_path_prefixes')
     echohl WarningMsg
-    echon 'g:coc_cygqwin_path_prefixes is deprecated, use g:coc_uri_prefix_replace_patterns instead' 
+    echon 'g:coc_cygqwin_path_prefixes is deprecated, use g:coc_uri_prefix_replace_patterns instead'
     echohl None
     return g:coc_cygqwin_path_prefixes
   endif
@@ -135,7 +135,7 @@ function! coc#util#job_command()
   endif
   if !filereadable(s:root.'/build/index.js')
     if isdirectory(s:root.'/src')
-      echohl Error | echom '[coc.nvim] build/index.js not found, please install dependencies and compile coc.nvim by: yarn install' | echohl None
+      echohl Error | echom '[coc.nvim] build/index.js not found, please install dependencies and compile coc.nvim by: npm ci' | echohl None
     else
       echohl Error | echon '[coc.nvim] your coc.nvim is broken.' | echohl None
     endif
@@ -307,10 +307,9 @@ function! coc#util#all_state()
 endfunction
 
 function! coc#util#install() abort
-  let yarncmd = get(g:, 'coc_install_yarn_cmd', executable('yarnpkg') ? 'yarnpkg' : 'yarn')
   call coc#ui#open_terminal({
         \ 'cwd': s:root,
-        \ 'cmd': yarncmd.' install --frozen-lockfile --ignore-engines',
+        \ 'cmd': 'npm ci',
         \ 'autoclose': 0,
         \ })
 endfunction
@@ -469,6 +468,7 @@ function! coc#util#get_bufoptions(bufnr, max) abort
   if !bufloaded(a:bufnr) | return v:null | endif
   let bufname = bufname(a:bufnr)
   let buftype = getbufvar(a:bufnr, '&buftype')
+  let commandline = get(getbufinfo(a:bufnr)[0], 'command', 0) || bufname(a:bufnr) == '[Command Line]'
   let size = coc#util#bufsize(a:bufnr)
   let lines = v:null
   if getbufvar(a:bufnr, 'coc_enabled', 1)
@@ -479,6 +479,7 @@ function! coc#util#get_bufoptions(bufnr, max) abort
   endif
   return {
         \ 'bufnr': a:bufnr,
+        \ 'commandline': commandline,
         \ 'size': size,
         \ 'lines': lines,
         \ 'winid': bufwinid(a:bufnr),
@@ -536,7 +537,7 @@ function! coc#util#get_data_home()
   if !empty(get(g:, 'coc_data_home', ''))
     let dir = resolve(expand(g:coc_data_home))
   else
-    if exists('$XDG_CONFIG_HOME')
+    if exists('$XDG_CONFIG_HOME') && isdirectory(resolve($XDG_CONFIG_HOME))
       let dir = resolve($XDG_CONFIG_HOME."/coc")
     else
       if s:is_win

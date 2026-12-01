@@ -92,7 +92,7 @@ if has("cscope")
     "
 
     " cs user command
-    if !exists('Cs')
+    if exists(':Cs') != 2
       command! -nargs=* Cs :cs <args>
     endif
 
