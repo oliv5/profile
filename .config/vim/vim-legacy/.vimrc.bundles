@@ -663,14 +663,25 @@ endif
 
 " *******************************************************
 " } Highlight.vim plugin {
-" https://github.com/vim-scripts/highlight.vim
+" https://github.com/tamlok/vim-highlight
 " *******************************************************
 if !exists('loaded_highlight') && !empty(glob(expand("~/.vim/bundle/highlight.vim")))
-	let g:loaded_highlight = 1
-	" Key mapping
-	FnMap <F2>		<C-h><C-f><CR>
-	FnMap <S-F2>	<C-h><C-k><CR>
-	FnMap <C-F2>	<C-h><C-n><CR>
+	" Call the script-local Highlight(mode) of plugin/highlight.vim
+	function! HighlightMode(mode)
+		let snr = matchstr(execute('scriptnames'), '\d\+\ze: \S*highlight\.vim/plugin/highlight\.vim')
+		if empty(snr)
+			echoerr 'HighlightMode: highlight.vim is not loaded'
+			return
+		endif
+		call function('<SNR>' . snr . '_Highlight')(a:mode)
+	endfunction
+	" Default key maps: <leader>h...
+	" F2: word under cursor, partial match
+	" S-F2: all lines having the word under cursor, partial match
+	" C-F2: clear all highlights
+	FnNoremap <F2>		:call HighlightMode('f') \| nohlsearch<CR>
+	FnNoremap <S-F2>	:call HighlightMode('k') \| nohlsearch<CR>
+	FnNoremap <C-F2>	:call HighlightMode('n')<CR>
 endif
 
 
@@ -684,12 +695,14 @@ if !exists('loaded_multiplesearch') && !empty(glob(expand("~/.vim/bundle/Multipl
 	let g:MultipleSearchMaxColors = 6
 	let g:MultipleSearchColorSequence = "blue,green,red,yellow,cyan,magenta"
 	let g:MultipleSearchTextColorSequence = "white,black,white,black,black,black"
-	" Key mapping
-	inoremap <F2>		<C-o>:execute ':Search \<'.expand('<cword>').'\>'<CR>
-	vmap <F2>			<Leader>*
-	nmap <F2>			<Leader>n
-	FnMap <S-F2>		<Leader>N
-	FnNoremap <C-F2>	:SearchBuffersReset<CR>
+	" Key mapping, F2 keys left to highlight.vim when enabled
+	if empty(glob(expand("~/.vim/bundle/highlight.vim")))
+		inoremap <F2>		<C-o>:execute ':Search \<'.expand('<cword>').'\>'<CR>
+		vmap <F2>			<Leader>*
+		nmap <F2>			<Leader>n
+		FnMap <S-F2>		<Leader>N
+		FnNoremap <C-F2>	:SearchBuffersReset<CR>
+	endif
 endif
 
 

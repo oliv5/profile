@@ -10,10 +10,24 @@
 "inoremap <expr> <PageDown> pumvisible() ? "\<PageDown>\<C-p>\<C-n>" : "\<PageDown>"
 "inoremap <expr> <PageUp>   pumvisible() ? "\<PageUp>\<C-p>\<C-n>" : "\<PageUp>"
 
+" Key typed as text: printable char, <leader>, <localleader>, Alt+char in terminal Vim
+function! s:IsTextKey(lhs)
+	let lhs = tolower(substitute(a:lhs, '^\c<silent>\s*', '', ''))
+	if lhs !~# '^<' || lhs =~# '^<\(local\)\?leader>'
+		return 1
+	endif
+	return !has('gui_running') && !has('nvim') && lhs =~# '^<[am]-.>'
+endfunction
+
 " Map/noremap function keys (or Ctrl-X) in normal/visual & insert modes
+" Text keys: normal & visual modes only
 function! s:FnMap(prefix, args)
 	let args = matchlist(a:args,'\(<silent>\s\+\)\?\(.\{-}\)\s\+\(.*\)')
 	execute a:prefix.'map' args[1] args[2] '<C-c>'.args[3]
+	if s:IsTextKey(args[2])
+		execute 'x'.a:prefix.'map' args[1] args[2] '<C-c>'.args[3]
+		return
+	endif
 	execute 'v'.a:prefix.'map' args[1] args[2] '<C-c>'.args[3]
 	execute 's'.a:prefix.'map' args[1] args[2] '<C-c>'.args[3]
 	"execute 'i'.a:prefix.'map' args[1] args[2] '<C-o>'.args[3]
