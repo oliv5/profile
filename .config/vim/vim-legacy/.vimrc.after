@@ -798,9 +798,9 @@ endif
 " Autocommands
 if exists('g:vimrc_useTabs')
 	if (&diff==0) " no in diff mode
-		" Open in tab allways
+		" Open in tab allways, except in the preview window
 		augroup vimrc_tab
-			autocmd! BufReadPost * tab ball
+			autocmd! BufReadPost * if !&previewwindow | tab ball | endif
 		augroup END
 	endif
 endif
