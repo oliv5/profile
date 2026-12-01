@@ -309,7 +309,7 @@ noremap Y y$
 nnoremap <silent> <leader>" viw<esc>a"<esc>hbi"<esc>lel
 
 " Upper (U)/lower (u)/switch (~) case
-FnNoremap <C-u>	    <C-c>g~iw
+FnNoremap <C-u>	    g~iw
 snoremap <C-u>      <C-g>~
 vnoremap <C-u>      ~
 

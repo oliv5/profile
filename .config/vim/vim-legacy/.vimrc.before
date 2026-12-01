@@ -21,9 +21,10 @@ endfunction
 
 " Map/noremap function keys (or Ctrl-X) in normal/visual & insert modes
 " Text keys: normal & visual modes only
+" Normal map: <Esc> prefix, visual & select maps: <C-c> prefix
 function! s:FnMap(prefix, args)
 	let args = matchlist(a:args,'\(<silent>\s\+\)\?\(.\{-}\)\s\+\(.*\)')
-	execute a:prefix.'map' args[1] args[2] '<C-c>'.args[3]
+	execute a:prefix.'map' args[1] args[2] '<Esc>'.args[3]
 	if s:IsTextKey(args[2])
 		execute 'x'.a:prefix.'map' args[1] args[2] '<C-c>'.args[3]
 		return
