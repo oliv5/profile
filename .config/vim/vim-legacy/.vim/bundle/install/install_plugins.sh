@@ -1,5 +1,5 @@
 #!/bin/sh
-LIST_REPO_RECURSIVE="https://github.com/ycm-core/YouCompleteMe.git"
+LIST_REPO_RECURSIVE=""
 # Entry: URL, or URL@dir when the plugin dir name is not the URL basename
 LIST_REPO_SIMPLE="
     https://github.com/vim-scripts/CCVext.vim
@@ -130,11 +130,20 @@ setup_coc() {
     fi
 }
 
+# Last YouCompleteMe commit supporting Vim 8.2.3995 (2024-08-27)
+YCM_PIN=b6e8c64d96b02d60b3751d6a51af7dc958054f8f
+
 setup_youcompleteme() {
     setup_nodejs
     setup_clangd
-    git clone --recurse-submodules --shallow-submodules --depth 1 https://github.com/ycm-core/YouCompleteMe.git ~/.vim/bundle/plugins/YouCompleteMe
-    cd ~/.vim/bundle/plugins/YouCompleteMe
+    local DST="$HOME/.vim/bundle/plugins/YouCompleteMe"
+    if [ ! -d "$DST/.git" ]; then
+	git clone https://github.com/ycm-core/YouCompleteMe.git "$DST"
+    fi
+    cd "$DST"
+    git fetch origin
+    git checkout "$YCM_PIN"
+    git submodule update --init --recursive
     # Add cmake_args.append( '-DUSE_SYSTEM_ABSEIL=1' ) in GetCmakeArgs() in third_party/ycmd/build.py
     #./install.py --all
     ./install.py --clang-completer --clangd-completer 
