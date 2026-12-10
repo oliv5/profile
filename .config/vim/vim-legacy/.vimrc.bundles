@@ -849,6 +849,10 @@ endif
 " https://github.com/neoclide/coc.nvim
 " *******************************************************
 if !exists('g:did_coc_loaded') && !empty(glob("~/.vim/bundle/coc.nvim"))
+
+	" List of extensions to load
+	let g:coc_global_extensions = ['coc-tsserver', 'coc-json', 'coc-pyright', 'coc-rust-analyzer', 'coc-go', 'coc-clangd']
+
 	" Search for nodejs executable when not found
 	if !executable('node')
 		let g:coc_node_path = substitute(system('command -v node'), '\n', '', '')
@@ -856,6 +860,9 @@ if !exists('g:did_coc_loaded') && !empty(glob("~/.vim/bundle/coc.nvim"))
 
 	" Hide initial loading error message
 	let g:coc_disable_startup_warning = 1
+
+	" Show coc.nvim status on the left side, including extension installation progress
+	"set statusline^=%{coc#status()}
 
 	" *****
 	" Map <CR> to confirm completion
@@ -893,6 +900,16 @@ if !exists('g:did_coc_loaded') && !empty(glob("~/.vim/bundle/coc.nvim"))
 	"      \ coc#pum#visible() ? coc#pum#next(1) :
 	"      \ CheckBackspace() ? "\<Tab>" :
 	"      \ coc#refresh()
+
+	" *****
+	" Diagnostics and code navigation
+	nmap <silent> gp <Plug>(coc-diagnostic-prev)
+	nmap <silent> gn <Plug>(coc-diagnostic-next)
+	nmap <silent> gd <Plug>(coc-definition)
+	nmap <silent> gy <Plug>(coc-type-definition)
+	nmap <silent> gi <Plug>(coc-implementation)
+	nmap <silent> gr <Plug>(coc-references)
+	nmap <leader>rn <Plug>(coc-rename)
 endif
 
 

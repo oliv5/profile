@@ -362,9 +362,12 @@ if !exists('g:loaded_airline') && !exists('g:vimrc_nostatusline')
 		if has("statusline") && &modifiable
 			exe "set" . a:local "statusline="
 			if exists('g:buftabs_enabled')
-				exe "set" . a:local "statusline+=\\ %{buftabs#statusline(-45)}"
+				exe "set" . a:local "statusline+=%{buftabs#statusline(-45)}"
 			else
-				exe "set" . a:local "statusline+=\\ [%n]\\ %<%F"
+				exe "set" . a:local "statusline+=[%n]\\ %<%F"
+			endif
+			if exists('g:did_coc_loaded')
+				exe "set" . a:local "statusline+=\\ [%{coc#status()}]"
 			endif
 			exe "set" . a:local "statusline+=\\ %="
 			if exists('g:gutentags_enabled')
