@@ -1,4 +1,4 @@
-# Plugin list read by .vim/update.sh
+# Plugin list read by bundle/install/update_plugins.sh and bundle/install/install_plugins.sh
 # Columns: dir (relative to bundle/), git URL, track, base
 #   track: "-" = upstream default branch, or a pinned commit
 #   base: upstream commit the local copy is built on, "-" for a git checkout
