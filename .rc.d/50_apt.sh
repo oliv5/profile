@@ -80,6 +80,14 @@ pkg_ls_ppa() {
   done
 }
 
+# List where the package came from
+pkg_ls_source() {
+  apt-cache policy $(dpkg -l | awk 'NR >= 6 { print $2 }') |
+    awk '/^[^ ]/    { split($1, a, ":"); pkg = a[1] }
+      nextline == 1 { nextline = 0; printf("%-40s %-50s %s\n", pkg, $2, $3) }
+      /\*\*\*/      { nextline = 1 }'
+}
+
 # Permanent --no-install-recommends
 apt_no_recommends() {
   if [ "$1" = "disable" ]; then
