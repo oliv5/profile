@@ -1914,6 +1914,39 @@ git_evil_merge() {
 }
 
 ########################################
+if [ $(git_version) -ge $(git_version 2.0) ]; then
+# Resolve conflicted paths with one side, git rm where that side deleted them
+# $1: theirs or ours, then the paths
+git_checkout_side() {
+  local SIDE="$1"
+  local STAGE=2
+  local FILE
+  local RC=0
+  shift
+  [ "$SIDE" = theirs ] && STAGE=3
+  if [ $# -eq 0 ]; then
+    echo >&2 "usage: git_checkout_$SIDE <path>..."
+    return 1
+  fi
+  git ls-files -u --error-unmatch -- "$@" >/dev/null || return
+  while IFS= read -r -d '' FILE; do
+    if git cat-file -e ":$STAGE:./$FILE" 2>/dev/null; then
+      git checkout "--$SIDE" -- "$FILE" &&
+      git add -- "$FILE" ||
+      RC=1
+    else
+      git rm -q -- "$FILE" || RC=1
+    fi
+  done < <(git ls-files -u -z -- "$@" | cut -z -f 2- | sort -zu)
+  return $RC
+}
+git_checkout_theirs() {
+  git_checkout_side theirs "$@"
+}
+git_checkout_ours() {
+  git_checkout_side ours "$@"
+}
+else
 # Emulate git checkout --theirs/ours
 # http://gitready.com/advanced/2009/02/25/keep-either-file-in-merge-conflicts.html
 git_checkout_theirs() {
@@ -1924,6 +1957,7 @@ git_checkout_ours() {
   git reset -- "$@"
   git checkout ORIG_HEAD -- "$@"
 }
+fi
 
 ########################################
 # Repair broken repo; need a good one as reference
