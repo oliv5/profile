@@ -11,6 +11,9 @@
 #   - files absent from both base and target: kept (local additions, doc/tags)
 # Git checkout (base is "-"): fast-forward to the default branch, or checkout of the pinned commit
 set -u
+# Repo-local git variables cleared: GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE...
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
 
 BUNDLE=$(cd "$(dirname "$0")/.." && pwd)
 LOCK="$BUNDLE/plugins.lock"
@@ -45,7 +48,7 @@ update_checkout() {
 		log "$1: local changes, skipped"
 		return 1
 	fi
-	git -C "$DST" fetch -q origin || return 1
+	git -C "$DST" fetch -q --recurse-submodules=no origin || return 1
 	local OLD
 	OLD=$(git -C "$DST" rev-parse HEAD)
 	if [ "$2" = "-" ]; then
@@ -53,7 +56,7 @@ update_checkout() {
 	else
 		git -C "$DST" checkout -q "$2" || return 1
 	fi
-	git -C "$DST" submodule -q update --init --recursive || return 1
+	git -C "$DST" -c fetch.recurseSubmodules=no submodule -q update --init --recursive || return 1
 	local NEW
 	NEW=$(git -C "$DST" rev-parse HEAD)
 	if [ "$OLD" = "$NEW" ]; then

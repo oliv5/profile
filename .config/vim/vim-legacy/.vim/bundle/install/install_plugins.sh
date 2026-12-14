@@ -1,4 +1,7 @@
 #!/bin/sh
+# Repo-local git variables cleared: GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE...
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
 BUNDLE="$(cd "$(dirname "$0")/.." && pwd)"
 LOCK="$BUNDLE/plugins.lock"
 
@@ -13,11 +16,11 @@ download() {
 	[ -e "$DST" ] && continue
 	echo "$DIR: install" >&2
 	if [ "$BASE" = "-" ]; then
-	    git clone -q "$URL" "$DST" || continue
+	    git clone -q --no-recurse-submodules "$URL" "$DST" || continue
 	    if [ "$TRACK" != "-" ]; then
 		git -C "$DST" checkout -q "$TRACK" || continue
 	    fi
-	    git -C "$DST" submodule -q update --init --recursive
+	    git -C "$DST" -c fetch.recurseSubmodules=no submodule -q update --init --recursive
 	else
 	    TMP="$(mktemp -d)"
 	    if git clone -q --filter=blob:none --no-checkout "$URL" "$TMP" && mkdir -p "$DST"; then
@@ -82,12 +85,12 @@ setup_youcompleteme() {
     PIN="$(awk '$1 == "plugins/YouCompleteMe" { print $3 }' "$LOCK")"
     [ -n "$PIN" ] || { echo "YouCompleteMe: no entry in $LOCK" >&2; return 1; }
     if [ ! -d "$DST/.git" ]; then
-	git clone https://github.com/ycm-core/YouCompleteMe.git "$DST"
+	git clone --no-recurse-submodules https://github.com/ycm-core/YouCompleteMe.git "$DST"
     fi
     cd "$DST"
-    git fetch origin
+    git fetch --recurse-submodules=no origin
     git checkout "$PIN"
-    git submodule update --init --recursive
+    git -c fetch.recurseSubmodules=no submodule update --init --recursive
     # Add cmake_args.append( '-DUSE_SYSTEM_ABSEIL=1' ) in GetCmakeArgs() in third_party/ycmd/build.py
     #./install.py --all
     # Build with the system python3 embedded in Vim
