@@ -497,25 +497,50 @@ sys_up() {
 
 sys_clean() {
   local APT_YES="${1:+-y}"
+  local DO_APT="${2:-1}"
+  local DO_NPN="${3:-1}"
+  local DO_SNAP="${4:-1}"
+  local DO_FLATPAK="${5:-1}"
+  local DO_RUSTUP="${6:-1}"
+  local DO_CARGO="${7:-1}"
   screen -c /dev/null -m sudo sh -c "
   set +e; set -x;
   echo System cleanup starting...;
-  command -v apt-get >/dev/null &&
-    sudo apt-get autoremove
-  command -v npm >/dev/null &&
-    npm prune &&
-    npm cache clean --force &&
-    npm cache verify
-  [ -d .cargo/registry ] &&
-    rm -r .cargo/registry
-  command -v rustup >/dev/null &&
-    rustup toolchain list &&
-    echo 'Consider `rustup toolchain uninstall $(rustup toolchain list | grep -v default | grep -v active)`'
+  [ '$DO_APT' = 1 ] &&
+    command -v apt-get >/dev/null &&
+      apt-get autoremove $APT_YES &&
+      rm -r /var/lib/apt/lists/*
+  [ '$DO_NPN' = 1 ] &&
+    command -v npm >/dev/null &&
+      npm prune &&
+      npm cache clean --force &&
+      npm cache verify
+  [ '$DO_SNAP' = 1 ] &&
+    command -v snap >/dev/null && {
+      LANG=C snap list --all | awk '\$6~/disabled/{print \$1, \$3}' |
+      while read pkg revision; do
+        eval snap remove '\$pkg' --revision='\$revision'
+      done
+    }
+  [ '$DO_FLATPAK' = 1 ] && 
+    [ -d /var/lib/flatpak/repo ] &&
+      rm -r /var/lib/flatpak/repo
   set +x;
   echo Done... press enter to quit;
   read VAR;
   screen -X quit;
 "
+  # User installs
+  echo "User cleanup starting..."
+  [ "$DO_CARGO" = 1 ] &&
+    [ -d .cargo/registry ] &&
+      rm -r .cargo/registry
+  [ "$DO_RUSTUP" = 1 ] &&
+    command -v rustup >/dev/null &&
+      rustup toolchain list &&
+      echo "Consider \`rustup toolchain uninstall $(rustup toolchain list | grep -v default | grep -v active)\`"
+  echo "Done... press enter to quit"
+  local VAR; read VAR
 }
 
 # KDEconnect/GSconnect
