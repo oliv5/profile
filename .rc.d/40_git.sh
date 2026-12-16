@@ -1929,15 +1929,21 @@ git_checkout_side() {
     return 1
   fi
   git ls-files -u --error-unmatch -- "$@" >/dev/null || return
-  while IFS= read -r -d '' FILE; do
-    if git cat-file -e ":$STAGE:./$FILE" 2>/dev/null; then
-      git checkout "--$SIDE" -- "$FILE" &&
-      git add -- "$FILE" ||
-      RC=1
-    else
-      git rm -q -- "$FILE" || RC=1
-    fi
-  done < <(git ls-files -u -z -- "$@" | cut -z -f 2- | sort -zu)
+  git ls-files -u -z -- "$@" | cut -z -f 2- | sort -zu |
+    xargs -0 sh -c '
+      STAGE=$1 SIDE=$2
+      shift 2
+      RC=0
+      for FILE; do
+        if git cat-file -e ":$STAGE:./$FILE" 2>/dev/null; then
+          git checkout "--$SIDE" -- "$FILE" &&
+          git add -- "$FILE" || RC=1
+        else
+          git rm -q -- "$FILE" || RC=1
+        fi
+      done
+      exit "$RC"
+    ' _ "$STAGE" "$SIDE" || RC=1
   return $RC
 }
 git_checkout_theirs() {
