@@ -150,7 +150,13 @@ fi
 
 # Add SSH keys wrapper
 command -v ssh_add >/dev/null 2>&1 ||
-  ssh_add() { ssh_add_wrapper "$@"; }
+ssh_add() {
+  ssh_add_wrapper ${@:-\
+    $HOME/.ssh/id_*[!_annex][!.pub] \
+    $HOME/.ssh/identity \
+    $HOME/.ssh/id_*_annex \
+  }
+}
 ssh_add_wrapper() {
   if [ -e "$HOME/private" ] && ! mountpoint "$HOME/private" > /dev/null; then
       echo "Mount private folder..."
